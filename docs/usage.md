@@ -1,60 +1,70 @@
-# 第一次用 Wilco
+**English** · [简体中文](usage.zh-CN.md) · [Wilco](../README.md)
 
-准备一台 Windows x64 电脑、一个可用的麦克风和一个支持工具调用的文本模型。要交办任务，再准备已登录的 Codex。已有桌面应用可以直接打开设置。从源码开始请先读[构建指南](build.md)。
+# Using Wilco for the first time
 
-## 先试一段口述
+You need a Windows x64 PC, a microphone, and access to a text model that supports tool calling. To run tasks, sign in to Codex on the same PC. If you have the desktop app, open Settings. If you have the source code, start with the [build guide](build.md).
 
-1. 打开「任务助手」。选择服务商，检查 API 地址，填写对应的 API Key。点「获取模型」或「手动填写」，再点「测试连接」。测试会发送一次简短的工具调用，有些提供商会按量计费。
-2. 在「语音模型」选择识别和播报方式，点击「下载并使用」。首次使用可先选 Fun-ASR Nano 和「关闭播报」，约需下载 891 MB。
-3. 在「声音与唤醒」选择麦克风和扬声器。习惯点击录入时，可以关掉「说『你好助手』唤醒」。
-4. 在「使用示例」点「开始练习」。按提示逐句录音，每句点「说完了」。第一句说九点半，第二句改成九点，第三句结束。检查练习稿只保留最终的会议时间。练习结束后可以随时从设置回来重试。
+The app currently uses Simplified Chinese. This guide pairs the labels you see with their English meanings. For the guided exercise and voice commands, speak the Chinese phrases.
 
-## 从文稿到任务
+## Try dictation
 
-正式录入时，看到波形就可以说话。下表每行是一轮独立录入，最后说「好，就这样」。
+1. Open **任务助手** (Task assistant). Choose a provider, check the API endpoint, and enter the corresponding API key. Click **获取模型** (Fetch models) or **手动填写** (Enter manually), then **测试连接** (Test connection). The test sends a short tool call request. Your provider may charge for it.
+2. In **语音模型** (Speech models), choose recognition and playback options. Click **下载并使用** (Download and use). To start with an 891 MB download, choose Fun-ASR Nano and **关闭播报** (Turn off playback).
+3. In **声音与唤醒** (Audio and wake word), select your microphone and speakers. You can disable **说“你好助手”唤醒** (Wake on “你好助手”) if you prefer to click to start recording.
+4. Open **使用示例** (Examples) and click **开始练习** (Start practice). Record each line separately and click **说完了** (Done speaking) after each one. You can repeat the exercise from Settings.
 
-| 目标 | 可以这样说 | 去哪里看 |
+| Step | Read this aloud | Check the result |
 | --- | --- | --- |
-| 留下一段文字 | 这周完成了首页改版，下周做访谈。把下周改成下周三。 | 在「录入记录」检查并复制改过的文稿。 |
-| 新建任务 | 请根据这段周报写一封给团队的邮件，只给我草稿。 | 右下角显示进度，在「任务」中查看完整结果。 |
-| 修改过去的任务 | 继续刚才那封周报邮件，把第二段缩短到两句。 | 检查原任务里的新结果。 |
-| 同时做另一件事 | 另开一个任务，帮我列一份访谈提纲。 | 在悬浮窗切换任务，分别看进度。 |
+| Dictate | 明天上午九点半在三楼开会。 | The draft mentions a meeting tomorrow at 9:30 a.m. on the third floor. |
+| Correct | 把九点半改成九点。 | The draft now has a single meeting time of 9 a.m. |
+| Finish | 好，就这样。 | The exercise recognizes the end phrase. |
 
-只说时间和地点可能有多种用途。若 Wilco 询问要做什么，直接回答「写成会议通知，只保留草稿。好，就这样」。遇到操作审批，先核对任务名、操作和路径，再通过提示中的按钮作答。需要继续查看 Codex 里的对话时，点击已关联线程的任务。
+## From a draft to a task
 
-关闭主窗口后 Wilco 会在托盘继续运行。可以从托盘返回任务、录入记录和设置，或退出应用。
+Click **开始录入** (Start recording) and speak when the waveform appears. Try each row as a separate recording. End each one with **好，就这样**.
 
-## 多人在场
+| Goal | Say this in Mandarin | Where to check |
+| --- | --- | --- |
+| Keep a note | 这周完成了首页改版，下周做访谈。把下周改成下周三。 | Open **录入记录** (Recordings). Check that the interviews are set for next Wednesday. |
+| Start a task | 这周完成了首页改版，下周三做访谈。请据此写一封给团队的邮件，只给我草稿。 | Follow the progress in the floating panel. Open **任务** (Tasks) to read the email draft. |
+| Revise that task | 继续刚才那封周报邮件，把第二段缩短到两句。 | Find the updated second paragraph in the same task. |
+| Start independent work | 另开一个任务，帮我列一份访谈提纲。 | Switch between the email and interview outline in the floating panel. |
 
-在「声音与唤醒 → 只听我说」中，独自朗读页面上的短句约六秒。登记完成后，用一段普通口述验证自己的声音能否通过。嘈杂、回声或两个人同时说话可能造成漏字或误收。此功能用于减少串音，涉及授权的操作仍需核对内容。退出应用后需重新登记。
+If Wilco asks what to do with a time and place, try “写成会议通知，只保留草稿。好，就这样。” This requests a meeting notice as a draft. For an approval request, check the task, operation, and path, then choose a response using the buttons. Click a task with a linked thread to open it in Codex.
 
-## 语音模型和导入
+Closing the main window leaves Wilco in the system tray. The tray menu lets you open tasks, recordings, or settings, and quit Wilco.
 
-| 功能 | 选择 | 所需文件 | 下载量约 |
+## When other people are speaking
+
+Under **声音与唤醒**, open **只听我说** (Listen only to me). Read the displayed sentence for about six seconds in a quiet place. Test the result with a short recording. Echoes, noise, and overlapping voices can cause missed words or unwanted speech. Review sensitive actions before approving them. Enroll again after quitting and reopening Wilco.
+
+## Speech models and offline imports
+
+| Role | Option | Required file | Approx. download |
 | --- | --- | --- | ---: |
-| 识别 | Fun-ASR Nano | `Fun-ASR-Nano-2512-Q8_0.gguf` | 891 MB |
-| 识别 | Qwen3-ASR | `Qwen3-ASR-0.6B-Q8_0.gguf` | 850 MB |
-| 播报 | Qwen3-TTS 1.7B | `qwen-talker-1.7b-base-Q4_K_M.gguf` | 1,219 MB |
-| 播报 | Qwen3-TTS 0.6B | `qwen-talker-0.6b-base-Q8_0.gguf` | 993 MB |
-| 两种播报共用 | 音频编解码器 | `qwen-tokenizer-12hz-Q8_0.gguf` | 291 MB |
+| Recognition | Fun-ASR Nano | `Fun-ASR-Nano-2512-Q8_0.gguf` | 891 MB |
+| Recognition | Qwen3-ASR | `Qwen3-ASR-0.6B-Q8_0.gguf` | 850 MB |
+| Playback | Qwen3-TTS 1.7B | `qwen-talker-1.7b-base-Q4_K_M.gguf` | 1,219 MB |
+| Playback | Qwen3-TTS 0.6B | `qwen-talker-0.6b-base-Q8_0.gguf` | 993 MB |
+| Shared by both playback options | Audio codec | `qwen-tokenizer-12hz-Q8_0.gguf` | 291 MB |
 
-下载依次尝试魔搭、HF Mirror 和 Hugging Face。离线导入时，把所选识别文件和需要的播报文件放在同一层文件夹中，点击「从文件夹导入」。开启播报时记得带上编解码器。来源、版本、文件大小和 SHA-256 见[模型清单](../desktop/speech-models.cjs)。同名的其他量化版本可能无法通过校验。
+Wilco tries ModelScope, HF Mirror, and Hugging Face in order. For offline import, place the recognition file and any playback files together in one folder, then click **从文件夹导入** (Import from folder). Include the codec if you enable playback. Check the exact revisions, file sizes, and SHA-256 digests in the [model manifest](../desktop/speech-models.cjs). Other quantizations can fail verification even if renamed.
 
-## 常见问题
+## Troubleshooting
 
-| 现象 | 先检查 |
+| Symptom | What to check |
 | --- | --- |
-| 有模型列表，连接测试失败 | 确认所选模型支持 OpenAI 兼容的工具调用并允许指定工具。自定义远程地址使用 HTTPS，本机接口可用 `http://127.0.0.1:端口/v1`。 |
-| 一直没有文字 | 检查 Windows 麦克风权限、设备和练习页音量。若启用了「只听我说」，重新登记后再试。 |
-| 模型未能启动 | 退出重复运行的 Wilco，检查本机 19877 和 19878 端口及可用内存。先关闭播报验证识别，再尝试轻量语音。 |
-| 能改稿，无法执行任务 | 检查 Codex 是否已在本机登录、工作文件夹是否存在、任务是否正等待审批。文本模型的连接测试只覆盖整理文稿的接口。 |
+| Models appear in the list but the connection test fails | Check that the model supports OpenAI-compatible tool calls and required tool selection. Use HTTPS for remote endpoints. For a local service, replace `PORT` in `http://127.0.0.1:PORT/v1` with the service’s port number. |
+| No text appears | Check Windows microphone access, the selected device, and the practice volume meter. If speaker filtering is on, enroll again. |
+| Speech models fail to start | Quit duplicate instances, check available memory and local ports 19877 and 19878. Try recognition with playback off, then try the smaller voice model. |
+| Editing works but tasks fail | Check your local Codex login, the working folder, and pending approvals. The connection test covers the text model used for editing. |
 
-## 个人数据
+## Personal data
 
-全新安装默认将配置和历史保存在 `%APPDATA%\Wilco\profile`。旧版升级或设置了 `VWA_CONFIG_DIR` 时可能沿用其他目录。工作文件夹默认在 Windows「文档」下的 `Wilco`，可在「任务助手」修改。
+A fresh installation stores settings and history in `%APPDATA%\Wilco\profile` by default. Upgrades and installations with `VWA_CONFIG_DIR` set may use a different location. The default working folder is `Wilco` under Windows Documents. Change it in **任务助手**.
 
-- `app-settings.json` 保存偏好和受 Windows 账号保护的文本模型密钥。换 Windows 账号时需重新填写密钥。
-- `models` 保存下载的语音模型。`data` 包含任务数据库、文稿和运行记录。备份时请先从托盘退出应用。
-- 语音在本机处理。整理、澄清和任务摘要可能把文字、前文和相关任务信息送往所选服务。Codex 另行管理自己的线程、登录和工具记录。反馈问题时请用虚构内容复现，避免上传整个配置目录。
+- `app-settings.json` stores preferences and the text model key protected by your Windows account. Enter the key again if you change accounts.
+- `models` holds downloaded speech models. `data` includes the task database, drafts, and runtime records. Quit Wilco from the tray before backing up the profile.
+- Audio processing runs locally. Editing, clarification, and task summaries may send text, earlier drafts, and task context to your chosen provider. Codex manages its own threads, credentials, and tool history. When reporting a problem, use a fictional example and keep the profile private.
 
-[返回首页](../README.md)
+[Back to Wilco](../README.md)

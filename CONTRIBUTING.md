@@ -1,20 +1,26 @@
-# 参与 Wilco
+**English** · [简体中文](CONTRIBUTING.zh-CN.md) · [Wilco](README.md)
 
-可以从一段你希望 Wilco 听懂的口述开始。复现一处改稿错误、补一个测试、改善使用指南，都适合做一次独立贡献。
+# Contributing to Wilco
 
-## 报告问题
+Start with something you wish Wilco understood. A short example of a dictation error, a regression test, or a clearer setup step can each make a useful contribution.
 
-请给出 Wilco 版本、Windows 版本、所选识别和文本模型。语音相关的问题还请说明是否开启了「只听我说」。使用虚构人名、文件和路径，按照实际顺序写出每句话、停顿、屏幕上的变化和预期结果。
+## Report a problem
 
-例如，先说「周五下午三点开会」，再说「改成四点」，最后说「好，就这样」。预期录入记录写着「周五下午四点开会」。如果看到两条重复的会议时间，请说明重复出现在实时文字、最终文稿还是 Codex 收到的要求中。
+Include your Wilco version, Windows version, speech recognition model, and text model. For audio issues, mention whether **只听我说** (Listen only to me) was enabled. Use fictional names, files, and paths. List the phrases and pauses in order, what appeared on screen, and what you expected.
 
-请先移除密钥、录音、工作文档和个人信息。涉及凭据或隐私的问题请通过仓库维护者提供的私密渠道报告。
+For example, say “周五下午三点开会” (meet at 3 p.m. on Friday), then “改成四点” (change it to 4), and finally “好，就这样” (finish). The recording should show one meeting at 4 p.m. If both times appear, tell us where you saw the duplicate. Was it in the live transcript, the saved draft, or the instructions sent to Codex?
 
-## 提交修改
+Remove credentials, recordings, work documents, and personal details before sharing a report. For issues involving exposed credentials or private data, use a private channel provided by the maintainers.
 
-1. 从 `main` 创建分支。先读[架构说明](docs/architecture.md)，确认修改涉及录入、文稿、任务还是执行端。
-2. 运行 `npm ci` 和 `npm test`。能用短口述复现的回归，优先补到 `tests/core`，测试服务使用本机夹具。
-3. 涉及 Windows 原生程序或打包时，按[构建指南](docs/build.md)编译，执行 `npm run pack` 和 `npm run verify`。交互修改请附上操作步骤和实际验证范围。
-4. 在 Pull Request 中说明用户能观察到的变化、复现方式和测试结果。新增依赖或模型时附上来源、许可、下载体积及其对本机和外部数据流的影响。
+## Submit a change
 
-提交前查看暂存区，确保只包含本次修改。代码贡献按项目的 [Apache-2.0](LICENSE) 许可提供。
+1. Create a branch from `main`. Read the [architecture overview](docs/architecture.md) to identify the relevant part of the recording, editing, task, or execution flow.
+2. Run `npm ci` and `npm test`. If a short utterance reproduces a regression, add a case under `tests/core`. Use local fixtures for test services.
+3. For native Windows or packaging changes, follow the [build guide](docs/build.md), then run `npm run pack` and `npm run verify`. For interaction changes, include the steps you tried and what you verified.
+4. Describe what users will notice, how to reproduce the issue, and the test results in the pull request. For a new dependency or model, include its source, license, download size, and how it affects local processing or data sent to external services.
+
+Review the staged changes before committing. Code contributions are provided under the project’s [Apache-2.0 license](LICENSE).
+
+## Keep language editions in sync
+
+When editing documentation, update the English page and its `*.zh-CN.md` counterpart in the same directory. Keep the language links at the top of each page. Match commands, filenames, and visible button labels to the current release.

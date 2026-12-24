@@ -1,54 +1,56 @@
-# 一次口述怎样变成任务
+**English** · [简体中文](architecture.zh-CN.md) · [Wilco](../README.md)
 
-Wilco 管理一次录入里的文稿、交办要求、澄清和任务身份。Codex 在自己的线程中执行任务。用户可以在任务执行期间继续录入另一件事。
+# How a recording becomes a task
+
+Wilco keeps track of the draft, what the user wants done, any clarification, and which task the user means. Codex executes the task in its own thread. The user can start another recording while that work is in progress.
 
 ```mermaid
 flowchart TD
-    A[点击录入或本机唤醒] --> B[麦克风 PCM]
-    B --> C[可选的说话人过滤]
-    C --> D[本机分段和转写]
-    D -->|临时转写| E[录入窗]
-    D -->|分段文字| F[文本模型与编辑工具]
-    F -->|更新前文| E
-    F --> G[文稿和交办要求]
-    G -->|结束录入| H{交办意图}
-    H -->|仅口述| I[录入记录]
-    H -->|缺少关键信息| J[澄清轮]
-    J -->|回答并结束| G
-    H -->|要求明确| K[派发器]
-    K --> L[新任务或关联旧任务]
+    A[Click to record or use the local wake word] --> B[Microphone PCM]
+    B --> C[Optional speaker filter]
+    C --> D[Local segmentation and transcription]
+    D -->|Partial transcript| E[Recording window]
+    D -->|Segment text| F[Text model and editing tools]
+    F -->|Revisions| E
+    F --> G[Draft and task instructions]
+    G -->|End recording| H{What does the user want?}
+    H -->|Dictation only| I[Recording history]
+    H -->|Missing details| J[Clarification]
+    J -->|Answer and finish| G
+    H -->|Clear request| K[Dispatcher]
+    K --> L[Start or continue a task]
     L --> M[Codex app-server]
-    M -->|进度、审批、结果| N[任务页和悬浮窗]
-    N -->|可选| O[本机语音播报]
-    N -->|用户批准或拒绝| M
+    M -->|Progress, approvals and results| N[Tasks and floating panel]
+    N -->|Optional| O[Local speech playback]
+    N -->|Approve or deny| M
 ```
 
-## 从声音到文稿
+## From audio to a draft
 
-Electron 管理窗口、托盘和本机进程。录音页发送单声道 16 kHz PCM。开启唤醒后，sherpa-onnx 在本机检测关键词。登记「只听我说」后，VoxLock 根据参考声音提取语音，CAM++ 判断说话人是否匹配。审批独立核验说话人。登记信息保留在本次运行的进程中。[录音入口](../desktop/main.cjs) · [说话人处理](../desktop/local-speaker.cjs)
+Electron manages the windows, tray, and local processes. The recorder sends mono 16 kHz PCM. When wake detection is enabled, sherpa-onnx listens locally for the wake word. After speaker enrollment, VoxLock extracts speech using the reference sample and CAM++ checks the speaker match. Voice approvals use an independent speaker check. The running process holds the enrollment in memory. [Recording entry point](../desktop/main.cjs) · [Speaker filtering](../desktop/local-speaker.cjs)
 
-本机识别服务通过 Silero VAD 检测语音活动。长语段会切成有重叠的块，服务在输出时处理重复前缀。临时识别结果可以反复修订，界面按快照更新。分段完成后，编辑层结合前文和任务上下文调用用户选定的文本模型，应用结构化编辑操作。[分段](../infra/voice-services/streaming.py) · [转写服务](../infra/voice-services/asr_service.py) · [文稿编辑](../src/voice-editor.mjs)
+The local recognition service detects speech with Silero VAD. It splits long utterances into overlapping chunks and trims repeated prefixes. Partial results can change, so the recording window updates from successive snapshots. For completed segments, the editor supplies earlier text and task context to the configured text model and applies structured edits. [Segmentation](../infra/voice-services/streaming.py) · [Transcription](../infra/voice-services/asr_service.py) · [Editor](../src/voice-editor.mjs)
 
-以「时间改成九点，写一封通知，只给我草稿」为例，时间属于文稿，写通知属于交办要求，草稿限定了交付方式。三者都要保留。结束时如果缺少决定任务方向的信息，Wilco 先询问，回答会关联到原问题。用户明确要求「先查」「先读」且满足只读条件时，派发器可以在结束前准备资料。[编辑工具](../src/editor-tools.mjs) · [任务派发](../src/work-dispatcher.mjs)
+Consider a request to change the time to nine and draft a notice without sending it. The time belongs in the draft, writing the notice is the task, and keeping it as a draft constrains delivery. Wilco preserves all three. If essential details are missing when recording ends, it asks a question and associates the answer with that request. An explicit instruction to look something up or read it first can trigger early preparation when the read-only conditions are met. [Editing tools](../src/editor-tools.mjs) · [Dispatcher](../src/work-dispatcher.mjs)
 
-## 任务怎样继续
+## Continuing a task
 
-| 场景 | 处理方式 |
+| Situation | Behavior |
 | --- | --- |
-| 两个独立目标 | 分别建立任务，允许并行执行。共享操作资源和执行端的调度可能使部分步骤排队。 |
-| 跟进同一个目标 | 定位已有任务，传递新增要求。适配器保存线程标识，在兼容的执行配置下尝试恢复原线程。 |
-| 缺少目标或审批 | 显示待回答的问题。审批与具体任务绑定，返回对应的执行请求。 |
-| 任务完成 | 保存结果，刷新任务窗口。开启播报时，多个反馈依次播放。 |
+| Independent goals | Each gets a separate task. Tasks can run concurrently, although some steps may queue for shared resources or the execution backend. |
+| A follow-up to an existing goal | Wilco resolves the task and passes the new instructions to the adapter. The adapter saves the thread ID and attempts to resume the thread when the execution settings are compatible. |
+| Missing details or pending approval | Wilco displays a question. Each approval goes back to the execution request for the corresponding task. |
+| Completion | Wilco saves the result and updates the task panel. If playback is enabled, spoken updates play in sequence. |
 
-桌面版使用 Codex 原生模式。Wilco 启动 `codex app-server --stdio`，通过本机进程管道收发请求和事件。Codex 使用自己的登录、工具、沙箱和审批配置。代码中保留了 Pi 适配器及回归测试，桌面入口当前只注册 Codex。[适配器注册](../src/agent-adapters.mjs) · [Codex 执行器](../src/codex-executor.mjs) · [语音队列](../src/task-speech.mjs)
+The desktop release uses native Codex mode. Wilco starts `codex app-server --stdio` and exchanges requests and events over local process pipes. Codex uses its own login, tools, sandbox, and approval settings. The desktop entry point registers Codex only. The source tree also contains a Pi adapter and regression tests. [Adapter registry](../src/agent-adapters.mjs) · [Codex executor](../src/codex-executor.mjs) · [Speech queue](../src/task-speech.mjs)
 
-## 进程与数据边界
+## Processes and data
 
-| 组件 | 输入与输出 |
+| Component | Inputs and outputs |
 | --- | --- |
-| Electron 与本机 Node.js 服务 | 窗口通过预加载脚本和本机接口交互。服务负责会话、任务、历史及工具调用校验。 |
-| 识别与播报进程 | 默认绑定本机 `127.0.0.1`，端口分别为 `19877` 和 `19878`。启动时核对进程 ID 和角色。识别使用 CPU，播报尝试 Vulkan，失败后回退到 CPU。 |
-| 用户选定的文本服务 | 接收文字、编辑指令和相关上下文，返回编辑、澄清或任务操作。任务上下文可能包含标题、状态、问题和结果片段。 |
-| 存储 | 任务保存在 SQLite。Windows 的 Electron safeStorage 保护设置中的文本模型密钥。应用数据位置见[使用指南](usage.md)。 |
+| Electron and the local Node.js service | Windows communicate through preload scripts and local endpoints. The service manages sessions, tasks, history, and tool call validation. |
+| Recognition and playback workers | The workers bind to `127.0.0.1` on ports `19877` and `19878` respectively. Wilco checks each process ID and role at startup. Recognition runs on CPU. Playback tries Vulkan and falls back to CPU. |
+| Configured text provider | The provider receives text, editing instructions, and relevant context. It returns edits, clarification requests, or task actions. Task context can include titles, status, pending questions, and result excerpts. |
+| Storage | SQLite stores tasks. Electron safeStorage protects the text model key on Windows. See the [user guide](usage.md) for the data locations. |
 
-[本机语音进程管理](../desktop/public-speech.cjs) · [上下文构造](../src/quick-context.mjs) · [任务存储](../src/store.mjs) · [设置](../src/settings.mjs)
+[Speech workers](../desktop/public-speech.cjs) · [Context construction](../src/quick-context.mjs) · [Task storage](../src/store.mjs) · [Settings](../src/settings.mjs)

@@ -3,59 +3,60 @@
 </p>
 
 <h1 align="center">Wilco</h1>
-<p align="center"><strong>An open-source voice interface for AI agents.</strong><br>
-面向 AI Agent 的开源语音交互入口</p>
+<p align="center"><strong>An open-source voice interface for AI agents.</strong></p>
 
-用说话的方式交代工作。你可以边说边改，先把想法留成一段文字，也可以把它交给 Codex 执行。过一会儿再补一句，接着改同一个任务。
+**English** · [简体中文](README.zh-CN.md)
+
+Dictate a thought, correct it out loud, and decide what happens next. Keep the text as a note or ask Codex to act on it. Later, you can pick up the same task with another voice instruction.
 
 **Windows x64 · 0.11.0-rc.2 · Apache-2.0**
 
-## 试着说一遍
+The desktop interface is currently in Simplified Chinese. Use the Chinese phrases below for the guided exercise and voice commands. The English translations explain what each phrase does.
 
-点击「开始录入」。如果已经开启语音唤醒，也可以说「你好助手」。
+## Try one recording
 
-| 你说 | 预期效果 |
-| --- | --- |
-| 明天上午九点半在三楼开会。 | 文稿中出现会议时间和地点。 |
-| 把九点半改成九点。 | 上一句的时间改为九点。 |
-| 帮我写一份会议通知，只给我草稿。 | 将修改后的内容和交付要求一起交给 Codex。 |
-| 好，就这样。 | 结束录入。在右下角查看任务进度、审批请求和结果。 |
+Click **开始录入** (Start recording). With wake detection enabled, you can also say **你好助手** (“Hello, assistant”).
 
-只想记下来时，跳过第三句，在「录入记录」里复制文稿。拿到草稿后，可以另起一轮说「把刚才那份会议通知改成三句话，保留时间和地点。好，就这样」。
+| Say this in Mandarin | Meaning | What happens |
+| --- | --- | --- |
+| 明天上午九点半在三楼开会。 | We’re meeting tomorrow at 9:30 a.m. on the third floor. | Wilco adds the time and place to your draft. |
+| 把九点半改成九点。 | Change 9:30 to 9. | The time in the previous sentence changes. |
+| 帮我写一份会议通知，只给我草稿。 | Write a meeting notice. Give me a draft only. | Wilco keeps the request with the corrected meeting details. |
+| 好，就这样。 | That’s all. | Recording ends and Wilco hands the task to Codex. Check the floating panel for progress, approvals, and results. |
 
-## 第一次使用
+For a note, skip the third line. Copy the text from **录入记录** (Recordings). To revise the meeting notice later, say “把刚才那份会议通知改成三句话，保留时间和地点。好，就这样。” This asks Codex to shorten the notice to three sentences and keep the time and place.
 
-1. **连接文本模型**　在「任务助手」填写 API Key，获取或手填模型名，点击「测试连接」。可选 DeepSeek、智谱 GLM、阿里云百炼、Kimi、OpenAI 或自定义兼容接口。模型需要支持工具调用。
-2. **选择本机语音模型**　中文口述可选 Fun-ASR Nano，播报可选 Qwen3-TTS 1.7B。推荐组合首次下载约 2.40 GB。存储或算力有限时，可改用 0.6B 播报模型或关闭播报。也支持 Qwen3-ASR 和从文件夹导入模型。
-3. **练习三句话**　在「使用示例」逐句录音，检查转写、改写和结束词。练习会把改写文字发给所选模型，结束后丢弃练习稿。
-4. **交给 Codex**　需要执行任务时，在本机安装并登录 Codex，在「任务助手」选好工作文件夹。Codex 使用自己的身份、工具和权限。Wilco 当前桌面版支持这个执行端。
+## Get started
 
-首次配置、下载失败处理、声纹登记和数据位置见[使用指南](docs/usage.md)。
+1. **Connect a text model.** In **任务助手** (Task assistant), enter your API key, select or type a model name, and click **测试连接** (Test connection). Choose a model with tool calling from DeepSeek, Zhipu GLM, Alibaba Cloud Model Studio, Kimi, OpenAI, or a custom OpenAI-compatible endpoint.
+2. **Choose local speech models.** Fun-ASR Nano and Qwen3-TTS 1.7B together download about 2.40 GB. You can also choose Qwen3-ASR, switch to 0.6B speech synthesis, turn playback off, or import files from a folder.
+3. **Practice.** Open **使用示例** (Examples) to try dictating, correcting, and finishing a recording. The rewrite step sends text to your selected model. Wilco discards practice drafts and keeps practice separate from live tasks.
+4. **Run tasks with Codex.** Install and sign in to Codex on this PC, then choose a working folder in **任务助手**. Codex uses its own account, tools, and permissions. It is the execution backend available in this desktop release.
 
-## 一次录入之后
+See the [user guide](docs/usage.md) for setup, speaker enrollment, offline imports, and troubleshooting.
 
-- **改稿**　可以纠正口误、替换前文、删掉某句。遇到含义不清的要求，结束口述后会进入澄清轮。
-- **跟进任务**　独立任务可以并行。补充要求时说出任务名称或文件名，方便 Wilco 找到原来的任务和 Codex 线程。
-- **查看反馈**　悬浮窗显示进度和待处理事项。完整结果和文稿可分别在「任务」与「录入记录」查看。
-- **在多人环境中使用**　可在「声音与唤醒」登记自己的声音。「只听我说」在本机过滤其他说话人，登记仅在本次运行生效。
+## While you work
 
-## 数据会去哪里
+- **Edit by voice.** Correct a slip, replace a phrase, or delete a sentence. If the request needs clarification, Wilco can ask after you finish dictating.
+- **Follow up.** Independent tasks can run concurrently. Mention the task or file name to help Wilco find the original Codex thread.
+- **Check progress.** The floating panel shows updates and requests for approval. Open **任务** (Tasks) for full results or **录入记录** (Recordings) for dictated text.
+- **Filter nearby voices.** Enable **只听我说** (Listen only to me) under **声音与唤醒** (Audio and wake word). Enrollment lasts for the current app session.
 
-唤醒、说话人过滤、转写和语音合成在本机运行。整理文稿时，所选文本服务会收到转写文字和相关上下文，可能包括前文、任务摘要或用户要求查询的信息。交办工作后，Codex 根据自己的配置访问模型、文件和工具。两项服务的账号和计费分别管理。
+## Where your data goes
 
-## 从源码开始
+Wake detection, speaker filtering, transcription, and speech synthesis run locally. Your text model receives transcript text and relevant context, which can include previous text, task summaries, and information you asked Wilco to look up. Codex uses its own configuration to access models, files, and tools. Each service manages its own account and billing.
 
-使用 Windows x64、Node.js 24 和 npm。在仓库根目录运行核心测试。
+## Build from source
+
+On Windows x64 with Node.js 24 and npm, run the core tests from the repository root.
 
 ```powershell
 npm ci
 npm test
 ```
 
-完整桌面应用还需要 Windows 原生组件和语音运行库。准备方法和打包命令见[构建指南](docs/build.md)。想了解一次口述怎样变成任务，可从[架构与数据流](docs/architecture.md)读起。
+The full desktop app also needs native Windows components and a speech runtime. See the [build guide](docs/build.md) for setup and packaging, [architecture](docs/architecture.md) for the path from speech to a task, and [contributing](CONTRIBUTING.md) to report a problem or propose a change.
 
-欢迎提交问题、复现步骤和改进。参见[贡献指南](CONTRIBUTING.md)。
+## License
 
-## 许可
-
-Wilco 源代码采用 [Apache License 2.0](LICENSE)。第三方组件、模型权重及参考音频各自适用的许可见[第三方说明](THIRD_PARTY_NOTICES.md)。
+Wilco source code is available under the [Apache License 2.0](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for dependencies, model weights, and reference audio.
