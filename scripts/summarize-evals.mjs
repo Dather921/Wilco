@@ -1,0 +1,7 @@
+import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';
+export function summarize(rows){
+ const groups=new Map();
+ for(const row of rows){if(row.format!==1||!row.taskId)continue;const key=JSON.stringify([row.condition||'unlabelled',row.model||'unknown']);const g=groups.get(key)||{condition:row.condition||'unlabelled',model:row.model||'unknown',total:0,pass:0,fail:0,blocked:0,unscored:0,times:[]};g.total++;g[['pass','fail','blocked'].includes(row.outcome)?row.outcome:'unscored']++;if(['pass','fail','blocked'].includes(row.outcome)&&Number.isFinite(row.executionMeasuredMs))g.times.push(row.executionMeasuredMs);groups.set(key,g);}
+ return [...groups.values()].map(({times,...g})=>{times.sort((a,b)=>a-b);const scored=g.pass+g.fail+g.blocked;return {...g,scored,successRate:scored?g.pass/scored:null,measuredRuns:times.length,p50Ms:times.length?times[Math.ceil(times.length*.5)-1]:null,p95Ms:times.length?times[Math.ceil(times.length*.95)-1]:null};});
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const dir=process.argv[2];if(!dir)throw Error('Usage: node scripts/summarize-evals.mjs <directory>');const rows=[];for(const name of fs.readdirSync(dir).filter(n=>n.endsWith('.json'))){try{rows.push(JSON.parse(fs.readFileSync(path.join(dir,name),'utf8')));}catch{console.error('Skipped invalid JSON:',name);}}console.log(JSON.stringify({note:'未判分记录不计成功率；blocked计入已尝试分母；不跨模型/条件合并。',groups:summarize(rows)},null,2));}

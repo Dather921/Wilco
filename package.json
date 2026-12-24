@@ -1,0 +1,120 @@
+{
+  "name": "wilco-voice",
+  "license": "Apache-2.0",
+  "productName": "Wilco",
+  "version": "0.11.0-rc.2",
+  "talkDiagnostics": false,
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "description": "An open-source voice interface for AI agents.",
+  "author": "Dather921",
+  "scripts": {
+    "start": "node node_modules/electron/cli.js .",
+    "test": "node --test --test-concurrency=2 tests/core/*.test.mjs",
+    "build:driver": "powershell -NoProfile -File scripts/Build-Driver.ps1",
+    "pack": "node node_modules/electron-builder/cli.js --win dir",
+    "dist": "node node_modules/electron-builder/cli.js --win nsis zip",
+    "dist:signed": "node node_modules/electron-builder/cli.js --win nsis --config.win.signExecutable=true --config.forceCodeSigning=true",
+    "dist:portable": "node node_modules/electron-builder/cli.js --win portable",
+    "verify": "node scripts/verify-preview.mjs release",
+    "build:speaker": "python scripts/build-speaker.py",
+    "build:wake": "python scripts/build-native-wake.py"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.2.0",
+    "@earendil-works/pi-ai": "1.2.0",
+    "@earendil-works/pi-coding-agent": "1.2.0",
+    "@earendil-works/pi-mcp": "1.2.0",
+    "ws": "8.22.0"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "electron": "44.7.0",
+    "electron-builder": "26.15.3",
+    "pe-library": "0.4.1"
+  },
+  "build": {
+    "appId": "com.talk.desktop",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**",
+      "!desktop/dev-records.cjs",
+      "!desktop/bundled-speech.cjs",
+      "!desktop/workbench-bootstrap.cjs",
+      "!desktop/speech-connection.cjs",
+      "!desktop/ssh-progress.cjs",
+      "!desktop/speech-diagnostics.cjs",
+      "!desktop/widget*",
+      "src/**",
+      "web/**",
+      "!web/lab.*",
+      "!web/wake-lab/**",
+      "!web/traces.*",
+      "!web/speech-diagnostics.*",
+      "!web/pi-settings.js",
+      "!web/settings-layout.js",
+      "!web/skeuomorphic.css",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "desktop/assets/icon.ico",
+        "to": "Wilco.ico"
+      },
+      {
+        "from": "artifacts/speech-demo",
+        "to": "speech-demo",
+        "filter": ["**/*","!**/*.gguf","!**/__pycache__/**","!**/*.pyc","!*.py"]
+      },
+      {
+        "from": "infra/voice-services",
+        "to": "speech-demo",
+        "filter": ["demo_speech.py","asr_service.py","streaming.py","transcribe_cpu.py","tts_cpu_service.py","qwen_cpp_backend.py"]
+      },
+      {
+        "from": "native/bin/publish",
+        "to": "driver",
+        "filter": [
+          "**/*",
+          "!KeywordListener.exe"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "desktop/assets/icon.ico",
+      "signExecutable": false,
+      "signtoolOptions": {
+        "signingHashAlgorithms": ["sha256"],
+        "rfc3161TimeStampServer": "http://timestamp.digicert.com"
+      }
+    },
+    "nsis": {
+      "include": "build/installer.nsh",
+      "artifactName": "${productName}-Setup-${version}-windows.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "installerLanguages": ["zh_CN", "en_US"],
+      "language": "2052",
+      "perMachine": false,
+      "allowElevation": false
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-windows.exe"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "asarUnpack": [
+      "src/**",
+      "node_modules/**"
+    ]
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

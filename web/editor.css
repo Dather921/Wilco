@@ -1,0 +1,45 @@
+:root{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;color:#242528;background:transparent;color-scheme:light;font-size:15px}
+*{box-sizing:border-box}body{margin:0;padding:12px;overflow:hidden}
+.voice-editor{height:calc(100vh - 24px);display:flex;flex-direction:column;justify-content:flex-end;overflow:visible;gap:12px}
+.drag-handle{height:14px;flex-shrink:0;-webkit-app-region:drag;user-select:none}.drag-handle:before{content:"";display:block;width:30px;height:3px;border-radius:5px;background:#dedee6;margin:0 auto}
+#question{flex-shrink:0;max-height:28vh;overflow:auto;padding:15px 24px;color:#78798a;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}#question p{margin:0}
+.notice{flex-shrink:0;padding:8px 18px;background:#fffaf1f5;border-radius:16px;max-height:52px;overflow:auto;margin:3px 0 5px;font-size:12px;line-height:1.7;color:#9a784c}.notice:empty{display:none}
+.manuscript-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#dadbe5 transparent;padding:16px 26px 20px;overflow-anchor:auto;transform-origin:bottom center}
+.manuscript-scroll,#question,#speaker-onboarding{border:1px solid #ffffffeb;border-radius:22px;background:linear-gradient(145deg,#fcfcfdfa,#f5f5f9f7);box-shadow:0 5px 18px #24243814}
+:root:not([data-stage]) .manuscript-scroll,:root[data-stage="signal"] .manuscript-scroll,:root[data-stage="setup"] .manuscript-scroll{display:none}
+:root[data-stage="signal"] #question{display:none}
+.empty{height:100%;display:grid;place-content:center;color:#b3b3c0;font-size:18px;letter-spacing:1px}.empty p{margin:0}
+.block{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.95;font-size:17px;margin:0 0 14px;border-radius:4px;padding:2px 3px;transition:background-color 160ms ease}.block[data-dirty="true"]{background:#eeeeff}.block.editing{box-shadow:inset 2px 0 #cecee4}
+.patch-arrival{animation:resolve-text 300ms ease-out}.provisional{margin:0 0 10px;padding:2px 3px;font-size:17px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere;color:#a9a8bb;filter:blur(2px);transition:color 180ms}.provisional:empty{display:none}
+.voice-floor{height:54px;width:190px;align-self:center;flex-shrink:0;display:grid;place-items:center;user-select:none;border:1px solid #ffffffed;border-radius:22px;background:linear-gradient(145deg,#fcfcfdfa,#f0eff7fa);box-shadow:0 5px 16px #24243818;transform-origin:bottom center;animation:appear 300ms cubic-bezier(.16,1,.3,1)}#waveform{height:30px;display:flex;align-items:center;justify-content:center;gap:3px}#waveform i{display:block;width:3px;height:3px;border-radius:9px;background:#b6b2ce;transition:height 85ms ease-out,background 200ms}html[data-capture="listening"] #waveform i{background:#9690bc}html[data-capture="connecting"] #waveform{opacity:.5}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#close-editor{position:absolute;right:20px;top:14px;z-index:8;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:#f7f7fae8;color:#848391;font:21px/26px "Segoe UI",sans-serif;cursor:pointer;-webkit-app-region:no-drag}#close-editor:hover{background:#e9e7f2;color:#454154}
+#preview,#incoming{filter:none;color:#8f8c9f}#incoming{opacity:.86}.stable-transcript{color:#706d80}.unsettled-tail{filter:blur(1.5px);color:#aaa6bd}
+#speaker-onboarding{padding:10px;font-size:13px;line-height:1.8;background:#eeeef5;border-radius:12px}button{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:#dedbeb;color:#514a74;cursor:pointer}button:focus-visible,[contenteditable]:focus-visible{outline:2px solid #a29ac3;outline-offset:2px}
+[hidden]{display:none!important}@keyframes resolve-text{from{opacity:.55;filter:blur(2px)}to{opacity:1;filter:blur(0)}}@keyframes appear{from{opacity:.4;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.provisional{filter:none;text-decoration:underline dotted #b9b7cd}}
+@media(max-width:480px){.manuscript-scroll{padding:12px 17px 15px}.block,.provisional{font-size:15px}}
+
+:root[data-layout="compact"] #close-editor{top:auto;bottom:28px;right:calc(50% - 126px)}
+
+.processing-state{position:absolute;bottom:72px;right:24px;margin:0;color:#8f8c9f;font-size:12px;pointer-events:none}.voice-editor:has(.processing-state:not([hidden])) .drag-handle{animation:processing-pulse 1.4s ease-in-out infinite}@keyframes processing-pulse{50%{opacity:.3}}
+
+.lab-editor{background:#fff}
+.lab-editor body{height:100vh;display:flex;flex-direction:column;gap:8px}
+.lab-editor .voice-editor{height:auto;flex:1;min-height:0}
+.lab-editor #close-editor,.lab-editor .drag-handle{display:none}
+.lab-editor .manuscript-scroll,.lab-editor[data-stage="signal"] .manuscript-scroll,.lab-editor[data-stage="setup"] .manuscript-scroll{display:block;border:1px solid #e4e8e9;background:white;box-shadow:none;border-radius:12px}
+.lab-editor .processing-state{bottom:76px}
+#lab-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#lab-controls button{background:#e5efed;color:#194e45;padding:6px 10px}
+#lab-controls button:disabled{opacity:.45;cursor:default}
+#lab-state{color:#58686b;font-size:13px}
+
+/* Neutral, opaque reading surfaces; retain transcript motion only. */
+.manuscript-scroll,#question,#speaker-onboarding{background:#fff;border:1px solid #e2e2e6;border-radius:14px;box-shadow:0 6px 24px #00000010}#question{color:#5e6067}#close-editor{background:#f5f5f6;color:#777980;border-radius:7px;width:28px;height:28px;line-height:28px}#close-editor:hover{background:#e9e9ec;color:#28292e}.voice-floor{background:#fff!important;border:1px solid #e3e3e6!important;border-radius:18px!important;box-shadow:0 4px 18px #0000000d!important}#waveform i{background:#777b85!important}.block{color:#242528}.provisional,.stable-transcript{color:#94979f}.empty,.processing-state{color:#999ca4}.notice{background:#fbf8ef;border:1px solid #ede7d4;border-radius:8px;color:#86744d}button:focus-visible,[contenteditable]:focus-visible{outline-color:#8c929b}#speaker-onboarding button{background:#292a2d;color:#fff}
+
+/* Match the bracket dock's neutral popup hierarchy. */
+.manuscript-scroll,#question{border-color:#e2e5eb;border-radius:18px;background:#fff;box-shadow:0 5px 22px #1722320d}.manuscript-scroll{padding:20px 26px 24px}.block{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;line-height:1.9;color:#333a45}#question{font-size:13px;line-height:1.8;color:#6b7381;padding:15px 42px 15px 20px}.voice-floor{border-radius:24px!important;background:#fff!important;border-color:#e2e5eb!important}.drag-handle:before{width:26px;height:3px;background:#dfe3e9}#close-editor{top:18px;right:19px;border-radius:7px;background:#282d35;color:white;font-size:19px}#close-editor:hover{background:#424a56;color:white}.empty{font-size:14px;color:#a8aeb8}.provisional{color:#9da5b2}
+
+/* Neutral feedback surfaces, shared with workspace preferences. */
+.notice{background:#f7f7f7;border-color:#e2e2e2;color:#666}.manuscript-scroll,#question{border-color:#e5e5e5;box-shadow:0 4px 18px #0000000a}.voice-floor{border-color:#e5e5e5!important;box-shadow:0 4px 18px #0000000a!important}

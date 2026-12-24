@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wilco · 任务</title>
+  <link rel="stylesheet" href="/task-feedback.css">
+</head>
+<body>
+  <main aria-live="polite">
+    <aside id="task-peek" aria-label="任务预览">
+      <div class="peek-heading">
+        <img src="/talk-mark.svg" alt="" width="24" height="24">
+        <span id="peek-count">当前任务</span>
+        <button id="peek-close" title="收起任务预览" aria-label="收起任务预览"></button>
+      </div>
+      <div id="peek-list"></div>
+      <p id="peek-error" role="status"></p>
+      <button id="peek-home">打开任务主页</button>
+    </aside>
+    <nav id="compact-strip" aria-label="任务入口">
+      <button id="bubble" aria-label="打开 Wilco 任务记录" title="Wilco · 查看任务">
+        <img id="idle-mark" src="/talk-mark.svg" alt="Wilco" width="36" height="36">
+        <span id="task-number" hidden></span>
+      </button>
+    </nav>
+    <section id="expanded">
+      <header>
+        <img src="/talk-mark.svg" alt="Wilco" width="26" height="26">
+        <span id="state"></span>
+        <button id="dismiss" title="收起到小球 (Esc)" aria-label="收起到小球"></button>
+      </header>
+      <nav id="tasks" aria-label="任务列表"></nav>
+      <section id="detail">
+        <h2 id="task-title"></h2>
+        <p id="phase"></p>
+        <div id="message"></div>
+        <p id="approval-status" role="status" hidden></p>
+        <div id="actions"></div>
+        <form id="reply" hidden>
+          <input id="answer" aria-label="回答任务问题" placeholder="回答这个问题">
+          <button type="submit">回复</button>
+        </form>
+        <p id="error" role="alert"></p>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="/task-feedback.js"></script>
+</body>
+</html>

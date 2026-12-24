@@ -1,0 +1,4 @@
+sherpa-onnx==2.0.3
+numpy==2.3.5
+pypinyin==0.55.0
+sentencepiece==0.2.1

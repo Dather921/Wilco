@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wilco · 连续口述</title><link rel="stylesheet" href="/editor.css"></head>
+<body>
+<nav id="lab-controls" hidden>
+  <button id="lab-start" type="button" disabled>开始录入</button>
+  <button id="lab-finish" type="button" disabled>结束本轮</button>
+  <span id="lab-state" role="status">正在连接</span>
+</nav>
+<main class="voice-editor" aria-label="连续口述编辑器">
+  <button id="close-editor" type="button" aria-label="收起录入窗口" title="收起（Esc）">×</button>
+  <aside id="question" hidden aria-live="polite"><p id="question-text"></p></aside>
+  <p id="notice" class="notice" role="status"></p>
+  <aside id="speaker-onboarding" hidden><strong>选择录入方式</strong><p>此版本暂不支持声纹锁定。仅在你选择后关闭试用版的锁定并开始采音。</p><button id="plain-speech" type="button">使用普通语音输入</button></aside>
+  <div id="scroll" class="manuscript-scroll">
+    <div class="drag-handle" aria-hidden="true"></div>
+    <div id="empty" class="empty"><p>说出来，慢慢成文。</p></div>
+    <article id="manuscript" aria-label="整理后的正文"></article>
+    <p id="incoming" class="provisional" aria-label="等待整理的口述，不计入正文"></p>
+    <p id="preview" class="provisional" aria-label="临时转写预览"></p>
+  </div>
+  <p id="processing-state" class="processing-state" role="status" hidden>正在整理…</p>
+  <div class="voice-floor" title="说“你好助手”开始 · “好就这样”结束 · 双击关闭 · 右键更多"><div id="waveform" role="img" aria-label="等待唤醒词你好助手"></div></div>
+  <div class="sr-only"><span id="status" role="status"></span><span id="orb"></span><span id="peek"></span><span id="capability"></span></div>
+</main>
+<script type="module" src="/editor.js"></script></body></html>

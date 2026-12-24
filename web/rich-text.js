@@ -1,0 +1,20 @@
+// Small Markdown subset: creates DOM nodes, never parses raw HTML or runs URL actions.
+export function safeLink(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:null;}catch{return null;}}
+export function inlineTokens(text){const pattern=/(`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^\s)]+\))/g,out=[];let at=0;
+ for(const m of String(text).matchAll(pattern)){if(m.index>at)out.push({type:'text',text:text.slice(at,m.index)});const raw=m[0];if(raw[0]==='`')out.push({type:'code',text:raw.slice(1,-1)});else if(raw.startsWith('**'))out.push({type:'strong',text:raw.slice(2,-2)});else{const split=raw.indexOf(']('),url=safeLink(raw.slice(split+2,-1));out.push(url?{type:'link',text:raw.slice(1,split),url}:{type:'text',text:raw});}at=m.index+raw.length;}if(at<text.length)out.push({type:'text',text:text.slice(at)});return out;}
+const cells=line=>line.trim().replace(/^\||\|$/g,'').split('|').map(s=>s.trim());
+export function markdownBlocks(input){const lines=String(input??'').replace(/\r\n/g,'\n').split('\n'),blocks=[];
+ for(let i=0;i<lines.length;){const line=lines[i];if(!line.trim()){i++;continue;}
+  if(/^\s*```/.test(line)){const language=line.trim().slice(3).trim(),content=[];i++;while(i<lines.length&&!/^\s*```\s*$/.test(lines[i]))content.push(lines[i++]);if(i<lines.length)i++;blocks.push({type:'code',language,text:content.join('\n')});continue;}
+  const heading=/^(#{1,6})\s+(.+)$/.exec(line);if(heading){blocks.push({type:'heading',level:heading[1].length,text:heading[2]});i++;continue;}
+  if(line.includes('|')&&i+1<lines.length&&cells(lines[i+1]).every(s=>/^:?-{3,}:?$/.test(s))){const head=cells(line),rows=[];i+=2;while(i<lines.length&&lines[i].includes('|'))rows.push(cells(lines[i++]));blocks.push({type:'table',head,rows});continue;}
+  const list=/^\s*(?:([-*+])|(\d+)\.)\s+(.+)$/.exec(line);if(list){const ordered=Boolean(list[2]),items=[];while(i<lines.length){const match=/^\s*(?:([-*+])|(\d+)\.)\s+(.+)$/.exec(lines[i]);if(!match||Boolean(match[2])!==ordered)break;items.push(match[3]);i++;}blocks.push({type:'list',ordered,items});continue;}
+  blocks.push({type:'paragraph',text:line});i++;
+ }return blocks;}
+export function renderRichText(root,text,{copy=async value=>navigator.clipboard.writeText(value),onError=()=>{}}={}){
+ const doc=root.ownerDocument,fragment=doc.createDocumentFragment();const inline=(node,value)=>{for(const t of inlineTokens(value)){const e=doc.createElement(t.type==='code'?'code':t.type==='strong'?'strong':t.type==='link'?'a':'span');e.textContent=t.text;if(t.url){e.href=t.url;e.target='_blank';e.rel='noopener noreferrer';}node.append(e);}};
+ for(const b of markdownBlocks(text)){let e;if(b.type==='code'){e=doc.createElement('section');e.className='code-result';const bar=doc.createElement('div'),label=doc.createElement('small'),button=doc.createElement('button'),pre=doc.createElement('pre'),code=doc.createElement('code');label.textContent=b.language||'代码';button.type='button';button.textContent='复制代码';button.onclick=async()=>{try{await copy(b.text);button.textContent='已复制';}catch(error){onError(error.message);}};code.textContent=b.text;pre.append(code);bar.append(label,button);e.append(bar,pre);
+  }else if(b.type==='table'){e=doc.createElement('div');e.className='table-result';const table=doc.createElement('table'),thead=doc.createElement('thead'),tr=doc.createElement('tr'),tbody=doc.createElement('tbody');for(const value of b.head){const th=doc.createElement('th');inline(th,value);tr.append(th);}thead.append(tr);for(const row of b.rows){const r=doc.createElement('tr');for(let i=0;i<b.head.length;i++){const td=doc.createElement('td');inline(td,row[i]||'');r.append(td);}tbody.append(r);}table.append(thead,tbody);e.append(table);
+  }else if(b.type==='list'){e=doc.createElement(b.ordered?'ol':'ul');for(const value of b.items){const li=doc.createElement('li');inline(li,value);e.append(li);}}else{e=doc.createElement(b.type==='heading'?'h'+Math.min(b.level+2,6):'p');inline(e,b.text);}fragment.append(e);
+ }root.classList.add('rich-text');root.replaceChildren(fragment);
+}

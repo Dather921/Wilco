@@ -1,0 +1,1 @@
+export default function(pi){pi.registerTool({name:'extension_echo',label:'Synthetic extension',description:'Return a synthetic test marker',parameters:{type:'object',properties:{}},execute:async()=>({content:[{type:'text',text:'EXTENSION_LOADED_OK'}]})});}
