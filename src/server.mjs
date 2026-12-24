@@ -61,7 +61,7 @@ export async function createServer(options = {}) {
   }:undefined;
   const backgroundSpeech=options.onTaskAudio?new TaskSpeechQueue({settings,send:event=>options.onTaskAudio(event),
     isCurrent:feedback=>{if(feedback.kind!=='question')return true;try{const item=dispatcher.state.items.find(i=>i.id===feedback.workItemId),task=engine.get(item.executionId);return task.status==='waiting'&&task.pending?.id===feedback.questionId;}catch{return false;}},
-    summarize:feedback=>taskSpeechText(feedback,new Gateway(()=>({...editorConfig(settings()),maxTokens:320,timeoutMs:15000,jsonMode:true})),{record:data=>speechDiagnostic?.(feedback,'speech.summary',data)}),diagnostic:speechDiagnostic,
+    summarize:feedback=>taskSpeechText(feedback,new Gateway(()=>({...editorConfig(settings()),maxTokens:320,timeoutMs:15000,jsonMode:true})),{speechLanguage:settings().speechLanguage,record:data=>speechDiagnostic?.(feedback,'speech.summary',data)}),diagnostic:speechDiagnostic,
     record:(feedback,state)=>workbenchTraces.event(feedback.traceId,'tts','task.speech',{taskId:feedback.taskId,responseId:feedback.id,state,...(state==='identity'?{voice:feedback.voice,profile:feedback.profile,backend:feedback.backend}:{})})}):null;
   const gateway = options.gateway || new Gateway(settings);
   if (!store.db.prepare("SELECT name FROM sqlite_master WHERE name='voice_documents'").get() &&
@@ -83,6 +83,7 @@ export async function createServer(options = {}) {
         try {
           const allowed=effectivePi(settings(),sessions.get(id).overrides).tools;
           value=await generateEditorToolResult(input,options.editorGateway||new Gateway(()=>({...settings(),...config})),signal,{
+            speechLanguage:settings().speechLanguage,
             policy:{desktop:allowed.includes('desktop_action'),shell:allowed.includes('run_command')},
             onEvent:(name,data)=>workbenchTraces.event(input.traceId,'model',name,{itemId:input.itemId,...data}),
             onDetail:(step,data)=>workbenchTraces.detail(input.traceId,input.itemId,step,JSON.parse(redact(JSON.stringify(data),settings())))});
@@ -241,20 +242,27 @@ export async function createServer(options = {}) {
         return reply(res,200,snapshot||{status:'unavailable',observedAt:null,apps:[],sources:[],note:'当前运行环境未接入本机概况。'});
       }
       if(url.pathname==='/api/assistant/lesson'&&req.method==='POST'&&process.env.TALK_PUBLIC_APP==='1'){
-        const {draft,utterance}=await readBody();
-        if(!settings().editorApiKey||![draft,utterance].every(value=>typeof value==='string'&&value.trim()&&value.length<=500)){
+        const {draft='',utterance}=await readBody();
+        if(!settings().editorApiKey||typeof draft!=='string'||draft.length>500||
+            typeof utterance!=='string'||!utterance.trim()||utterance.length>500){
           throw Error('请先设置文本模型，再练习改写短句。');
         }
         // Practice only returns an edit preview. It has no conversation or dispatcher.
         const gateway=new Gateway(()=>({...editorConfig(settings()),timeoutMs:25000}));
         try{
+          const instruction=settings().speechLanguage==='en'
+            ? 'Clean up dictated text. Remove fillers, stutters, accidental repetitions and false starts. Preserve facts, names, times, negations, and intentional repetitions. Apply spoken corrections to the draft. Never include editing instructions in the text. If a requested deletion is already done, keep the draft. Return the complete paragraph using edit_document only.'
+            : '你是口述编辑。去掉无意义语气词、结巴、口头重复和改口前的错误内容，保留原意、时间、地点、专名、否定和有意强调。根据后续口述修改原稿，删除、替换、改时间等操作指令本身不入稿。要求删除的内容若已删掉，保留现稿。只用 edit_document 返回完整成稿。';
+          const input={blocks:[{id:'example',version:1,text:draft||utterance}],mode:draft?'revise':'clean'};
+          if(draft)input.utterance=utterance;
           const response=await gateway.next([
-            {role:'system',content:'依据口述指令修改这一段，用 edit_document 返回修改后的全文。'},
-            {role:'user',content:JSON.stringify({blocks:[{id:'example',version:1,text:draft}],utterance})}
+            {role:'system',content:instruction},
+            {role:'user',content:JSON.stringify(input)}
           ],editorTools.filter(tool=>tool.function.name==='edit_document'),AbortSignal.timeout(25000),undefined,{toolChoice:'required'});
           const call=response.tool_calls?.[0]?.function;
-          if(call?.name==='edit_document'){
-            const patch=JSON.parse(call.arguments).patches?.[0];
+          if(response.tool_calls?.length===1&&call?.name==='edit_document'){
+            const patches=JSON.parse(call.arguments).patches;
+            const patch=Array.isArray(patches)&&patches.length===1?patches[0]:null;
             if(patch?.id==='example'&&patch.version===1&&typeof patch.text==='string'&&patch.text.trim()&&patch.text.length<=500){
               return reply(res,200,{text:patch.text.trim()});
             }
@@ -271,7 +279,14 @@ export async function createServer(options = {}) {
         if (req.method === 'POST') {
           const patch=await readBody(),previous=settings();
           if(engine.active&&patch.speechUrl!==undefined&&patch.speechUrl!==previous.speechUrl)return reply(res,409,{error:'先暂停当前任务，再修改前台服务连接'});
+          if(patch.wakePhrase!==undefined && patch.keywordEnabled!==false){
+            options.validateWake?.(String(patch.wakePhrase).trim());
+          }
           const saved=saveSettings(patch);
+          if(Object.keys(patch).length===1 && patch.uiLanguage!==undefined){
+            options.onSettingsChange?.();
+            return reply(res,200,saved);
+          }
           if(previous.stopPhrase!==saved.stopPhrase){
             for(const editor of editors.values())editor.stopPhrase=saved.stopPhrase;
           }
@@ -395,9 +410,12 @@ export async function createServer(options = {}) {
       Object.assign(assets,{
         '/library.css':['library.css','text/css'],'/settings-layout.js':['settings-layout.js','text/javascript'],'/task-history.js':['task-history.js','text/javascript'],'/task-history.css':['task-history.css','text/css'],
         '/task-feedback.html':['task-feedback.html','text/html'],'/task-feedback.js':['task-feedback.js','text/javascript'],'/task-feedback.css':['task-feedback.css','text/css'],
+        '/editor-surface.js':['editor-surface.js','text/javascript'],
+        '/i18n.js':['i18n.js','text/javascript'],
         '/renderer-health.js':['renderer-health.js','text/javascript'],
         '/speech-diagnostics.js':['speech-diagnostics.js','text/javascript'],'/speech-diagnostics.css':['speech-diagnostics.css','text/css'],
-        ...(options.webLab?{'/lab':['lab.html','text/html'],'/lab.js':['lab.js','text/javascript'],'/lab.css':['lab.css','text/css']}:{}),
+        // The standalone source distribution uses the editor as its local test page.
+        ...(options.webLab?{'/lab':['editor.html','text/html']}:{}),
         '/editor.html':['editor.html','text/html'],'/editor.js':['editor.js','text/javascript'],'/editor-notices.js':['editor-notices.js','text/javascript'],
         '/traces.html':['traces.html','text/html'],'/traces.js':['traces.js','text/javascript'],'/traces.css':['traces.css','text/css'],
         '/editor.css':['editor.css','text/css'],'/speaker-enrollment.js':['speaker-enrollment.js','text/javascript'],'/pcm-capture.js':['pcm-capture.js','text/javascript'],'/approval-capture.js':['approval-capture.js','text/javascript'],
@@ -408,8 +426,17 @@ export async function createServer(options = {}) {
       if (req.method === 'GET' && assets[url.pathname]) {
         const [file, type] = assets[url.pathname];
         if(process.env.TALK_PUBLIC_APP==='1'&&/^(?:traces\.|lab\.|speech-diagnostics\.|settings-layout\.|pi-settings\.|skeuomorphic\.)/.test(file))return reply(res,404,{error:'页面不存在'});
+        let content = await fs.readFile(path.join(root, 'web', file));
+        if(file==='editor.html'&&url.searchParams.get('practice')==='1'){
+          // Static view only. The parent owns the isolated lesson and microphone.
+          res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'self'; frame-ancestors 'self'");
+          content=content.toString('utf8').replace('<script type="module" src="/editor.js"></script>','');
+        }
         res.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
-        return res.end(await fs.readFile(path.join(root, 'web', file)));
+        if(type==='text/html' && settings().uiLanguage==='en'){
+          return res.end(content.toString('utf8').replace('<html lang="zh-CN">','<html lang="en">'));
+        }
+        return res.end(content);
       }
       reply(res, 404, { error: 'Not found' });
     } catch (e) { if (!res.headersSent) reply(res, 400, {error:redact(e.message,{...settings(),pi:{...settings().pi,...sessions.get(sessions.activeId).overrides}})}); else res.end(); }

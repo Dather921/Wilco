@@ -25,11 +25,11 @@ def load_models():
 
 async def worker():
     while True:
-        _, _, session, job = await jobs.get()
+        _, _, session, job, language = await jobs.get()
         try:
             if session.closed or not job.final and job.item_id in session.completed:
                 continue
-            text = await asyncio.to_thread(model.transcribe, job.pcm)
+            text = await asyncio.to_thread(model.transcribe, job.pcm, language)
             if session.closed:
                 continue
             if job.forced_cut:
@@ -80,6 +80,7 @@ class Session:
         self.ws, self.closed = ws, False
         from transcribe_cpu import SileroStream
         self.vad = SileroStream(vad_template)
+        self.language = 'zh'
         self.segmenter = Segmenter()
         self.completed, self.previous_text = set(), ''
         self.partial_pending = False
@@ -102,7 +103,7 @@ class Session:
             raise ValueError('ASR queue is full; input must pause instead of losing final text')
         if not job.final:
             self.partial_pending = True
-        jobs.put_nowait((0 if job.final else 2, next(sequence), self, job))
+        jobs.put_nowait((0 if job.final else 2, next(sequence), self, job, self.language))
 
 
 @app.websocket('/v1/asr')
@@ -126,6 +127,7 @@ async def asr(ws: WebSocket):
                 raise ValueError('ASR frame too large')
             event = json.loads(raw)
             if event.get('type') == 'session.update':
+                session.language = 'en' if event.get('session', {}).get('language') == 'en' else 'zh'
                 milliseconds = event.get('session', {}).get('max_segment_ms', 5000)
                 milliseconds = max(2000, min(15000, int(milliseconds)))
                 session.segmenter.max_samples = session.segmenter.rate * milliseconds // 1000

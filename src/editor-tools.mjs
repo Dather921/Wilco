@@ -164,7 +164,7 @@ export function decodeEditorTools(response,input,{desktop=false,shell=false}={})
   return actions.length===1?actions[0]:{kind:'actions',actions};
 }
 
-export async function generateEditorToolResult(input,gateway,signal,{policy={},onEvent=()=>{},onDetail=()=>{}}={}){
+export async function generateEditorToolResult(input,gateway,signal,{policy={},speechLanguage,onEvent=()=>{},onDetail=()=>{}}={}){
   let validationError;
   for(let attempt=0;attempt<2;attempt++){
     signal?.throwIfAborted();
@@ -173,7 +173,8 @@ export async function generateEditorToolResult(input,gateway,signal,{policy={},o
     onEvent('tools.request',{count:selectedTools.length,attempt:attempt+1});
     let result,timing;
     try{
-      const messages=[{role:'system',content:input.phase==='dependencies'?roundPrompt:editorToolPrompt+(input.acousticContinuation?'\n'+continuationPrompt:'')+(input.roundBased?'\n'+roundPrompt:'')},{role:'user',content:JSON.stringify({...input,...(validationError?{validationError}:{})})}];
+      const messages=[{role:'system',content:input.phase==='dependencies'?roundPrompt:editorToolPrompt+(input.acousticContinuation?'\n'+continuationPrompt:'')+(input.roundBased?'\n'+roundPrompt:'')
+        +(speechLanguage==='en'?'\nFor English dictation, preserve the language of the draft and edits. Write questions and feedback in English. Preserve quoted names and text verbatim.':'')},{role:'user',content:JSON.stringify({...input,...(validationError?{validationError}:{})})}];
       onDetail('model.input',{attempt:attempt+1,messages,tools:selectedTools,options:{tool_choice:'required',parallel_tool_calls:true}});
       result=await gateway.next(messages,selectedTools,signal,()=>{},{toolChoice:'required',parallelToolCalls:true,onTiming:value=>{timing=value;},onProgress:()=>{if(!progressed){progressed=true;onEvent('tools.first_delta',{attempt:attempt+1,durationMs:Math.round(performance.now()-started)});}}});
       onDetail('model.output',{attempt:attempt+1,response:result,timing});

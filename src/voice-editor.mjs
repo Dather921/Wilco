@@ -12,7 +12,7 @@ const explicitEdit = text => !taskRevision(text)&&(editInstruction(text)||/^(?:�
 
 export function separateEditorControl(text, stopPhrase) {
   const direct=separateControl(text,stopPhrase);
-  if(direct.stop)return direct;
+  if(direct.stop||/^[a-z]/i.test(stopPhrase))return direct;
   // ASR can insert a comma inside the phrase or join it to the preceding
   // sentence. Preserve the quote/literal safeguards of separateControl.
   const phrase=String(stopPhrase).replace(/[。！？!?，,；;\s]+$/u,'');

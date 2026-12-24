@@ -2,7 +2,7 @@ const WebSocket=require('ws');
 
 // A second session.updated is an ordered barrier after the final commit.
 // Wait for all stopped segments, including the last one still being decoded.
-function transcribeLesson(audio,port,signal){
+function transcribeLesson(audio,port,signal,language){
   if(!(audio instanceof Uint8Array)||audio.length<3200||audio.length>384000||audio.length%2){
     throw Error('请读完一句话再停止录音。');
   }
@@ -22,7 +22,7 @@ function transcribeLesson(audio,port,signal){
       if(error||!text)reject(Error(error||'没有听清，请靠近麦克风再读一次。'));
       else resolve(text);
     }
-    const update=()=>socket.send(JSON.stringify({type:'session.update',session:{max_segment_ms:12000}}));
+    const update=()=>socket.send(JSON.stringify({type:'session.update',session:{max_segment_ms:12000,language}}));
     socket.on('error',()=>finish('本机语音识别暂时不可用，请重新加载语音模型。'));
     socket.on('close',()=>finish('识别连接已关闭，请重试。'));
     signal.addEventListener('abort',cancel,{once:true});

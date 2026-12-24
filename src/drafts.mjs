@@ -3,6 +3,18 @@ import {randomUUID} from 'node:crypto';
 export function separateControl(text, stopPhrase='结束对话') {
   const original=String(text||'').trim();
   const tidy=s=>s.replace(/[。！？!?，,；;\s]+$/u,'').trim();
+  // English ASR may vary capitalization, inter-word spacing and final punctuation.
+  if(/^[a-z]+(?: [a-z]+){1,4}$/i.test(stopPhrase)){
+    const phrase=stopPhrase.split(' ').join('[\\s,]+');
+    const match=new RegExp('(?:^|[\\s,.!?;]+)'+phrase+'[\\s,.!?;]*$','i').exec(original);
+    if(!match)return {text:original,stop:false};
+    const prefix=original.slice(0,match.index);
+    if(/(?:^|\s)(?:write|type|say|insert|include|quote|words?|phrase|is|to|called|named)$/i.test(prefix)
+      || (prefix.match(/"/g)||[]).length%2 || prefix.lastIndexOf('“')>prefix.lastIndexOf('”')){
+      return {text:original,stop:false};
+    }
+    return {text:prefix.trim(),stop:true};
+  }
   const value=tidy(original), phrase=tidy(stopPhrase);
   if(!phrase)return {text:original,stop:false};
   if(value===phrase)return {text:'',stop:true};

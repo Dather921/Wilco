@@ -1,3 +1,4 @@
+const {t}=require('../web/i18n.js');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const {setTimeout:wait}=require('node:timers/promises');
@@ -105,7 +106,7 @@ function connectSpeech({electron,app,window,settings,canSwitch,changed}){
     lesson?.abort();
     const control=lesson=new AbortController();
     try{
-      return await require('./practice.cjs').transcribeLesson(audio,ports.asr,control.signal);
+      return await require('./practice.cjs').transcribeLesson(audio,ports.asr,control.signal,settings.loadSettings().speechLanguage);
     }finally{
       if(lesson===control)lesson=null;
     }
@@ -118,7 +119,7 @@ function connectSpeech({electron,app,window,settings,canSwitch,changed}){
     try{
       let folder;
       if(offline){
-        const picked=await dialog.showOpenDialog(window,{properties:['openDirectory'],title:'选择存放 GGUF 模型的文件夹'});
+        const picked=await dialog.showOpenDialog(window,{properties:['openDirectory'],title:t('选择存放 GGUF 模型的文件夹')});
         if(picked.canceled)return null;
         folder=picked.filePaths[0];
       }

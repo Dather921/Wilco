@@ -1,3 +1,4 @@
+const {t}=require('../web/i18n.js');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const {TaskFeedbackWindow}=require('./task-feedback.cjs');
@@ -96,7 +97,7 @@ class EditorWindow {
     if(this.ring.length&&this.ring[0].start>this.wakeCutoff)throw Error('唤醒后的开头音频已超出缓存，请重新开始');
     this.wakePreparing=false;this.sharedActive=true;return {frames,generation:this.audioGeneration,cutoff:this.wakeCutoff,wakePreroll:this.wakePreroll};
   }
-  targetView(){return this.binding?{available:true,title:this.binding.value.title,id:this.binding.id}:{available:false,title:'未绑定外部输入框；可复制或放入聊天'};}
+  targetView(){return this.binding?{available:true,title:this.binding.value.title,id:this.binding.id}:{available:false,title:t('未绑定外部输入框；可复制或放入聊天')};}
   startTrace(trigger) {
     if(this.traceId)this.backend.workbenchTraces?.end(this.traceId,'interrupted');
     this.traceId=this.backend.workbenchTraces?.start(this.backend.sessions.activeId,trigger);
@@ -200,14 +201,17 @@ class EditorWindow {
     win.webContents.send('editor-hide',generation);
   }
   hide(){
+    const win=this.window;
+    if(win&&!win.isDestroyed())win.hide();
     this.dismissed=true;this.settling=false;this.stopGeneration=(this.stopGeneration||0)+1;
     this.feedbackWindow.setSuppressed(false);
     this.record('desktop','window.hidden',{reason:'dismiss'});
     clearTimeout(this.stopTimer);this.stopTimer=null;
     this.wakePreparing=false;this.sharedActive=false;this.capturing=false;this.onCapture('idle');this.openGeneration++;
-    this.backend.releaseEditor?.();
-    const win=this.window;if(!win||win.isDestroyed())return;
-    win.hide();clearTimeout(this.hideTimer);const generation=++this.hideGeneration;
+    try{this.backend.releaseEditor?.();}
+    catch(error){this.record('desktop','editor.releaseError',{message:error.message});}
+    if(!win||win.isDestroyed())return;
+    clearTimeout(this.hideTimer);const generation=++this.hideGeneration;
     // Renderer cleanup must acknowledge. A wedged renderer is destroyed so its
     // microphone/playback cannot survive behind an invisible window.
     this.hideTimer=setTimeout(()=>{this.hideTimer=null;if(this.window===win&&!win.isDestroyed()&&!win.isVisible()){win.destroy();this.window=null;}},1200);
@@ -224,11 +228,11 @@ class EditorWindow {
       this.health?.registerWindow(this.window,'voice-editor',{context:()=>({traceId:this.traceId,stage:this.backend.editors.get(this.backend.sessions.activeId)?.state.status||'idle'})});
       this.window.webContents.on('before-input-event',(event,input)=>{if(input.key==='Escape'){event.preventDefault();this.hide();}});
       this.window.webContents.on('context-menu',()=>this.electron.Menu.buildFromTemplate([
-        {label:'关闭悬浮窗',click:()=>this.hide()},
-        {label:'编辑文稿',click:()=>{this.window.setFocusable(true);this.window.focus();}},
-        {label:'查看任务',click:()=>{this.hide();this.mainWindow.show();this.mainWindow.focus();this.mainWindow.webContents.send('task-history-open',{});}},
-        {label:'查看本轮录入',click:()=>{const doc=this.backend.editors.get(this.backend.sessions.activeId)?.view();this.mainWindow.show();this.mainWindow.focus();this.mainWindow.webContents.send('task-history-open',{page:'recordings',id:doc?.id});}},
-        {label:'退出 Wilco',click:()=>this.electron.app.quit()}
+        {label:t('关闭悬浮窗'),click:()=>this.hide()},
+        {label:t('编辑文稿'),click:()=>{this.window.setFocusable(true);this.window.focus();}},
+        {label:t('查看任务'),click:()=>{this.hide();this.mainWindow.show();this.mainWindow.focus();this.mainWindow.webContents.send('task-history-open',{});}},
+        {label:t('查看本轮录入'),click:()=>{const doc=this.backend.editors.get(this.backend.sessions.activeId)?.view();this.mainWindow.show();this.mainWindow.focus();this.mainWindow.webContents.send('task-history-open',{page:'recordings',id:doc?.id});}},
+        {label:t('退出 Wilco'),click:()=>this.electron.app.quit()}
       ]).popup({window:this.window}));
       this.window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
       this.window.webContents.on('will-navigate',(e,url)=>{if(!url.startsWith(this.backend.origin+'/'))e.preventDefault();});

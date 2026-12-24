@@ -1,3 +1,5 @@
+import {bindEditorSurface} from './editor-surface.js';
+import {t, errorText} from './i18n.js';
 import './renderer-health.js';
 import {attachPCM,pcmBase64} from './pcm-capture.js';
 import {AudioPlayer} from './audio-player.js';
@@ -51,7 +53,7 @@ function questionCard(text){
   }else el.hidden=true;
   presentation();
 }
-const note=(text,code)=>{$('notice').textContent=editorNotice(text,code,capturing);};
+const note=(text,code)=>{$('notice').textContent=errorText(editorNotice(text,code,capturing));};
 const measure=(stage,extra={})=>{
   timings.push({...extra,stage,at:performance.now()});if(timings.length>512)timings.shift();
   if(socket?.readyState===WebSocket.OPEN&&channelReady)socket.send(JSON.stringify({type:'telemetry',stage,data:extra}));
@@ -60,18 +62,18 @@ const measure=(stage,extra={})=>{
 window.editorMetrics=()=>timings.map(x=>({...x}));
 window.addEventListener('error',event=>{
   const error=event.error;measure('renderer.error',{code:error?.name||'Error',message:String(error?.message||event.message||'').slice(0,500)});
-  note('录入界面出现错误，文稿已保留；可点 × 关闭后重新唤醒。');
+  note(t('录入界面出现错误，文稿已保留；可点 × 关闭后重新唤醒。'));
 });
 window.addEventListener('unhandledrejection',event=>{
-  measure('renderer.rejection',{code:event.reason?.name||'Error',message:String(event.reason?.message||'未处理的异步错误').slice(0,500)});
-  note('有一步处理没有完成，文稿已保留；可关闭后重新唤醒。');
+  measure('renderer.rejection',{code:event.reason?.name||'Error',message:String(event.reason?.message||t('未处理的异步错误')).slice(0,500)});
+  note(t('有一步处理没有完成，文稿已保留；可关闭后重新唤醒。'));
 });
-function send(event){if(socket?.readyState!==WebSocket.OPEN)throw Error('文稿连接已断开，请重新打开');socket.send(JSON.stringify(event));}
-const lab=!host&&new URLSearchParams(location.search).get('lab')==='1';
+function send(event){if(socket?.readyState!==WebSocket.OPEN)throw Error(t('文稿连接已断开，请重新打开'));socket.send(JSON.stringify(event));}
+const lab=!host&&(location.pathname==='/lab'||new URLSearchParams(location.search).get('lab')==='1');
 let labFinishing=false;
 async function labTrace(){
   const response=await fetch('/api/workbench-traces',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start'})});
-  if(!response.ok)throw Error('无法创建录入记录');
+  if(!response.ok)throw Error(t('无法创建录入记录'));
   const {id}=await response.json();
   if(parent!==window)parent.postMessage({type:'lab-trace',id},location.origin);
   return id;
@@ -82,12 +84,21 @@ function buttons(){
   if(lab){
     $('lab-start').disabled=!canStart()||documentState?.status==='awaiting_clarification';
     $('lab-finish').disabled=!capturing||labFinishing;
-    $('lab-state').textContent=labFinishing?'正在复核文稿':capturing?'正在录音':connecting?'正在打开麦克风':!channelReady?'录入连接不可用':documentState?.status==='awaiting_clarification'?'等待澄清':'麦克风已关闭';
+    $('lab-state').textContent=labFinishing?t('正在复核文稿'):capturing?t('正在录音'):connecting?t('正在打开麦克风'):!channelReady?t('录入连接不可用'):documentState?.status==='awaiting_clarification'?t('等待澄清'):t('麦克风已关闭');
   }
-  $('waveform').setAttribute('aria-label',capturing?'正在聆听，说结束词完成录入':'等待唤醒词');
+  $('waveform').setAttribute('aria-label',capturing?t('正在聆听，说结束词完成录入'):t('等待唤醒词'));
 }
+function updateHint(){
+  if(settings?.stopPhrase)document.querySelector('.voice-floor').title=t('录入时说“')+settings.stopPhrase+t('”结束，双击关闭，右键更多');
+}
+document.addEventListener('wilco-language',()=>{
+  updateHint();
+  buttons();
+  for(const row of rows.values())row.setAttribute('aria-label',t('正文段落'));
+  if(documentState)renderStatus(documentState);
+});
 function peek(text=documentState?.preview||documentState?.pendingSegments?.filter(p=>p.previewable).at(-1)?.text||documentState?.blocks?.filter(b=>b.text.trim()).at(-1)?.text){
-  $('peek').textContent=text||'随时说，也可以随时改。';
+  $('peek').textContent=text||t('随时说，也可以随时改。');
   $('peek').classList.toggle('provisional',Boolean(documentState?.preview||documentState?.pendingCount));
 }
 function renderPreview(text,stableLength=0){
@@ -109,7 +120,7 @@ function render(doc){
     rows.clear();$('manuscript').replaceChildren();
   }
   const previousStatus=documentState?.status;documentState=doc;
-  $('processing-state').textContent=doc.finishingRound||doc.status==='draining'?'录音已停止，正在整理文稿…':'正在整理…';
+  $('processing-state').textContent=doc.finishingRound||doc.status==='draining'?t('录音已停止，正在整理文稿…'):t('正在整理…');
   const busy=doc.processing||doc.finishingRound||doc.status==='draining';
   if(busy){if(!processingTimer&&$('processing-state').hidden)processingTimer=setTimeout(()=>{processingTimer=null;if(visible)$('processing-state').hidden=false;},1200);}
   else{clearTimeout(processingTimer);processingTimer=null;$('processing-state').hidden=true;}
@@ -119,7 +130,7 @@ function render(doc){
     seen.add(block.id);let row=rows.get(block.id);
     if(!row){
       row=document.createElement('p');row.className='block';row.dataset.id=block.id;
-      row.setAttribute('contenteditable','plaintext-only');row.setAttribute('role','textbox');row.setAttribute('aria-label','正文段落');
+      row.setAttribute('contenteditable','plaintext-only');row.setAttribute('role','textbox');row.setAttribute('aria-label',t('正文段落'));
       row.addEventListener('focus',()=>{send({type:'lock',id:block.id});});
       row.addEventListener('input',()=>{dirty.set(block.id,{version:Number(row.dataset.version),text:row.textContent});row.dataset.dirty='true';clearTimeout(manualTimers.get(block.id));manualTimers.set(block.id,setTimeout(()=>saveManual(block.id,row),220));buttons();});
       row.addEventListener('blur',()=>{saveManual(block.id,row);try{send({type:'lock',id:block.id,locked:false});}catch{}});
@@ -137,7 +148,7 @@ function render(doc){
     if(!dirty.has(block.id)&&row.dataset.version!==String(block.version)){
       if(row.textContent!==block.text){
         const before=row.textContent,after=block.text;
-        if(document.activeElement===row){note('正在编辑的段落收到新版本，请先结束键盘编辑');continue;}
+        if(document.activeElement===row){note(t('正在编辑的段落收到新版本，请先结束键盘编辑'));continue;}
         let prefix=0,suffix=0;
         while(prefix<before.length&&prefix<after.length&&before[prefix]===after[prefix])prefix++;
         // Keep surrogate pairs intact at the animation boundary.
@@ -158,10 +169,13 @@ function render(doc){
   renderPreview(doc.preview||'',doc.previewStable||0);
   $('incoming').textContent=[doc.answerPreview,doc.thought?.text,...(doc.pendingSegments||[]).filter(p=>p.previewable).map(p=>p.text)].filter(Boolean).join('\n\n');
   if(capturing&&(doc.preview||doc.pendingCount))revealSpeech();
-  const labels={idle:'文稿已就绪',capturing:capturing?'正在聆听':'等待麦克风',draining:'正在完成尾段…',finalized:'文稿已整理，可继续修改或使用',interrupted:'文稿已保留，请检查未完成内容'};
-  $('status').textContent=doc.processing?'正在整理，仍可继续说话':labels[doc.status]||'文稿已保存';
+  renderStatus(doc);
   if(!doc.incomplete&&!doc.pendingCount)note('');
   renderActivity();presentation();peek();buttons();if(follow&&expanded)scrollTail(scroll);
+}
+function renderStatus(doc){
+  const labels={idle:t('文稿已就绪'),capturing:capturing?t('正在聆听'):t('等待麦克风'),draining:t('正在完成尾段…'),finalized:t('文稿已整理，可继续修改或使用'),interrupted:t('文稿已保留，请检查未完成内容')};
+  $('status').textContent=doc.processing?t('正在整理，仍可继续说话'):labels[doc.status]||t('文稿已保存');
 }
 function renderActivity(){
   const doc=documentState;
@@ -172,7 +186,7 @@ function renderActivity(){
   if(latest&&!doc?.question&&!pendingTasks.length)feedbackTimer=setTimeout(renderActivity,Math.max(20,20010-(Date.now()-latest.at)));
 }
 async function play(msg,generation=playbackGeneration){
-  try{if(!playbackContext){playbackContext=new AudioContext();playback=new AudioPlayer(playbackContext,e=>measure('playback',{...e,state:e.stage}));const devices=await navigator.mediaDevices.enumerateDevices(),sink=resolveDevice(devices,'audiooutput',settings?.speakerId,settings?.speakerLabel);if(sink!=='default'){if(!playbackContext.setSinkId)throw Error('当前环境不支持所选扬声器');await playbackContext.setSinkId(sink);}}await playbackContext.resume();if(generation===playbackGeneration&&visible&&!muted)playback.receive(msg);else measure('playback',{state:'discard',responseId:msg.responseId,reason:visible?'muted':'window_hidden'});}catch(e){measure('playback',{state:'error',responseId:msg.responseId,reason:e.name,contextState:playbackContext?.state});note('播报不可用，文字已保留：'+e.message);}
+  try{if(!playbackContext){playbackContext=new AudioContext();playback=new AudioPlayer(playbackContext,e=>measure('playback',{...e,state:e.stage}));const devices=await navigator.mediaDevices.enumerateDevices(),sink=resolveDevice(devices,'audiooutput',settings?.speakerId,settings?.speakerLabel);if(sink!=='default'){if(!playbackContext.setSinkId)throw Error(t('当前环境不支持所选扬声器'));await playbackContext.setSinkId(sink);}}await playbackContext.resume();if(generation===playbackGeneration&&visible&&!muted)playback.receive(msg);else measure('playback',{state:'discard',responseId:msg.responseId,reason:visible?'muted':'window_hidden'});}catch(e){measure('playback',{state:'error',responseId:msg.responseId,reason:e.name,contextState:playbackContext?.state});note(t('播报不可用，文字已保留：')+e.message);}
 }
 function connect(){
   if(channelReady)return Promise.resolve();
@@ -181,9 +195,9 @@ function connect(){
 }
 async function openChannel(){
   const opening=showGeneration;
-  const response=await fetch('/api/editor');if(!response.ok)throw Error('无法加载文稿，请从Wilco打开');
+  const response=await fetch('/api/editor');if(!response.ok)throw Error(t('无法加载文稿，请从Wilco打开'));
   const data=await response.json();if(!visible||opening!==showGeneration)return;
-  session=data.session;settings=data.settings;$('speaker-onboarding').hidden=settings.speakerIsolation!==true;render(data.document);
+  session=data.session;settings=data.settings;updateHint();$('speaker-onboarding').hidden=settings.speakerIsolation!==true;render(data.document);
   if(!visible||opening!==showGeneration)return;
   const trace=lab?null:host?.trace?await host.trace():(await (await fetch('/api/workbench-traces',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start'})})).json()).id;
   if(!visible||opening!==showGeneration)return;
@@ -197,10 +211,10 @@ async function openChannel(){
       else if(msg.type==='editor_activity'){if(msg.speaking)revealSpeech();}
       else if(msg.type==='editor_ready'){
         inputSessionId=msg.inputSessionId;ready=true;
-        $('capability').textContent='当前服务分句转写；临时转写能力未核实';
+        $('capability').textContent=t('当前服务分句转写；临时转写能力未核实');
         for(const pcm of buffer)send({type:'audio',inputSessionId,seq:sequence++,audio:pcmBase64(pcm)});
         buffer=[];bufferSamples=0;
-      }else if(msg.type==='editor_capabilities'){$('capability').textContent='流式临时转写已收到';}
+      }else if(msg.type==='editor_capabilities'){$('capability').textContent=t('流式临时转写已收到');}
       else if(msg.type==='editor_preview'){
         const scroll=$('scroll'),follow=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<55;
         if(msg.text){revealSpeech();$('empty').hidden=true;}renderPreview(msg.text,msg.stableLength||0);peek(msg.text);$('peek').classList.add('provisional');measure('partialPainted');
@@ -216,28 +230,28 @@ async function openChannel(){
       else if(msg.type==='editor_hide'){close();}
       else if(msg.type==='editor_workspace'){void host?.workspace?.();}
       else if(msg.type==='editor_delivery'){
-        if(msg.action==='复制文稿'){if(host?.copy)await host.copy(msg.version);else await navigator.clipboard.writeText(msg.text);note('文稿已复制');}
+        if(msg.action==='复制文稿'){if(host?.copy)await host.copy(msg.version);else await navigator.clipboard.writeText(msg.text);note(t('文稿已复制'));}
         else if(msg.action==='写入目标'&&host?.insert){const result=await host.insert(msg.version);note(result.message);}
         else if(msg.action==='放入聊天'&&host?.use)await host.use(msg.version);
-        else note('此操作需要桌面版');
+        else note(t('此操作需要桌面版'));
       }
-      else if(msg.type==='editor_error'){labFinishing=false;stopCapture();note(msg.message,'speech_unavailable');$('status').textContent='语音暂不可用，文稿已保留';}
+      else if(msg.type==='editor_error'){labFinishing=false;stopCapture();note(msg.message,'speech_unavailable');$('status').textContent=t('语音暂不可用，文稿已保留');}
       else if(msg.type==='editor_capture'&&!msg.capturing){
         if(lab)labFinishing=Boolean(msg.draining);
-        stopCapture();if(msg.draining)$('status').textContent='录音已停止，正在整理文稿…';else measure('finalReady',{elapsedMs:msg.elapsedMs});
+        stopCapture();if(msg.draining)$('status').textContent=t('录音已停止，正在整理文稿…');else measure('finalReady',{elapsedMs:msg.elapsedMs});
       }
     }catch(error){note(error.message);}
   };
-  await new Promise((resolve,reject)=>{channel.onopen=resolve;channel.onerror=()=>reject(Error('文稿连接失败'));channel.onclose=()=>reject(Error('文稿连接已结束'));});
+  await new Promise((resolve,reject)=>{channel.onopen=resolve;channel.onerror=()=>reject(Error(t('文稿连接失败')));channel.onclose=()=>reject(Error(t('文稿连接已结束')));});
   if(!visible||opening!==showGeneration){channel.close();return;}
   channelReady=true;buttons();
-  channel.onclose=()=>{if(socket!==channel)return;channelReady=false;labFinishing=false;stopCapture();if(visible)note('文稿连接已结束。重新打开可恢复已保存内容。');buttons();};
+  channel.onclose=()=>{if(socket!==channel)return;channelReady=false;labFinishing=false;stopCapture();if(visible)note(t('文稿连接已结束。重新打开可恢复已保存内容。'));buttons();};
   if(host){updateTarget(await host.target());}
 
 }
 async function start(options={}){
   if(capturing||connecting||!channelReady)return;
-  if(settings.speakerIsolation===true){$('speaker-onboarding').hidden=false;note('请选择普通语音输入，或在设置中保留声纹锁定并使用旧入口。');return;}
+  if(settings.speakerIsolation===true){$('speaker-onboarding').hidden=false;note(t('请选择普通语音输入，或在设置中保留声纹锁定并使用旧入口。'));return;}
   connecting=true;host?.captureState?.('connecting');note('');measure('captureRequested');$('status').textContent='正在准备麦克风…';buttons();
   const current=++epoch;
   try{
@@ -271,17 +285,17 @@ async function start(options={}){
         try{
           if(!stream)return;
           if(!timings.some(x=>x.stage==='firstCapturedSample'&&x.epoch===current))measure('firstCapturedSample',{epoch:current});
-          if(socket.bufferedAmount>256000)throw Error('网络发送积压，采音已暂停，避免静默丢音');
+          if(socket.bufferedAmount>256000)throw Error(t('网络发送积压，采音已暂停，避免静默丢音'));
           if(ready)send({type:'audio',inputSessionId,seq:sequence++,audio:pcmBase64(pcm)});
-          else{bufferSamples+=pcm.length;if(bufferSamples>240000)throw Error('转写连接尚未就绪，未提交音频已超过十五秒；请重试');buffer.push(pcm.slice());}
+          else{bufferSamples+=pcm.length;if(bufferSamples>240000)throw Error(t('转写连接尚未就绪，未提交音频已超过十五秒；请重试'));buffer.push(pcm.slice());}
         }catch(error){note(error.message);stopCapture();try{send({type:'cancel'});}catch{}}
       }});
     if(current!==epoch){attached.disconnect();return;}
     capture=attached;
-    capturing=true;connecting=false;host?.captureState?.('connected');$('orb').classList.add('listening');$('status').textContent='正在聆听';
-    if(capture.fallback)$('capability').textContent='兼容采音：'+capture.fallback;
+    capturing=true;connecting=false;host?.captureState?.('connected');$('orb').classList.add('listening');$('status').textContent=t('正在聆听');
+    if(capture.fallback)$('capability').textContent=t('兼容采音：')+capture.fallback;
     measure('captureAttached',{backend:capture.backend,contextState:context.state});buttons();
-    stream.getAudioTracks()[0].onended=()=>{if(capturing&&current===epoch){note('麦克风已断开，采音停止');stopCapture();try{send({type:'cancel'});}catch{}}};
+    stream.getAudioTracks()[0].onended=()=>{if(capturing&&current===epoch){note(t('麦克风已断开，采音停止'));stopCapture();try{send({type:'cancel'});}catch{}}};
   }catch(error){if(current!==epoch)return;stopCapture();note(error.message);try{send({type:'cancel'});}catch{}}
 }
 function stopCapture(){
@@ -292,26 +306,22 @@ function stopCapture(){
   const oldContext=context;context=null;void oldContext?.close().catch(()=>{});$('orb').classList.remove('listening');level(0);buttons();
 }
 let voicedFrames=0;
-const waveBars=Array.from({length:29},()=>{const bar=document.createElement('i');$('waveform').append(bar);return bar;});
-let waveHistory=Array(29).fill(0);
 function level(rms){
   voicedFrames=(capturing||connecting)&&rms>.012?voicedFrames+1:0;if(voicedFrames>=3)revealSpeech();
-  waveHistory.push(Math.min(1,Math.max(0,rms)*18));waveHistory.shift();
-  if(!capturing&&!connecting&&rms===0)waveHistory.fill(0);
-  waveBars.forEach((bar,i)=>bar.style.height=(3+waveHistory[i]*23)+'px');
+  updateWave(rms,!capturing&&!connecting&&rms===0);
 }
 function sharedFrame(frame){
   if(!sharedCapturing)return;
   if(sharedInitializing){sharedFrames.push(frame);return;}
   if(frame.generation!==sharedGeneration||frame.end<=sharedEnd)return;
   try{
-    if(frame.start>sharedEnd)throw Error('唤醒音频序列缺失，请重新开始');
+    if(frame.start>sharedEnd)throw Error(t('唤醒音频序列缺失，请重新开始'));
     const raw=atob(frame.audio),skip=Math.max(0,sharedEnd-frame.start)*2,pcm=new Int16Array((raw.length-skip)/2);
     for(let i=skip,j=0;i<raw.length;i+=2,j++)pcm[j]=(raw.charCodeAt(i)|(raw.charCodeAt(i+1)<<8));
     sharedEnd=frame.end;let energy=0;for(const sample of pcm)energy+=(sample/32768)**2;level(Math.sqrt(energy/Math.max(1,pcm.length)));
-    if(socket.bufferedAmount>256000)throw Error('网络发送积压，采音已暂停');
+    if(socket.bufferedAmount>256000)throw Error(t('网络发送积压，采音已暂停'));
     if(ready)send({type:'audio',inputSessionId,seq:sequence++,audio:pcmBase64(pcm)});
-    else{bufferSamples+=pcm.length;if(bufferSamples>240000)throw Error('转写未就绪，唤醒后的音频超过十五秒；请重试');buffer.push(pcm);}
+    else{bufferSamples+=pcm.length;if(bufferSamples>240000)throw Error(t('转写未就绪，唤醒后的音频超过十五秒；请重试'));buffer.push(pcm);}
   }catch(e){note(e.message);stopCapture();try{send({type:'cancel'});}catch{}}
 }
 host?.onPCM?.(sharedFrame);
@@ -322,7 +332,7 @@ $('plain-speech').onclick=async()=>{
   try{
     await connect();
     const response=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({speakerIsolation:false})});
-    if(!response.ok)throw Error((await response.json()).error||'无法更新录入方式');
+    if(!response.ok)throw Error((await response.json()).error||t('无法更新录入方式'));
     channelReady=false;socket?.close();socket=null;connectPromise=null;
     if(visible){await connect();await start();}
   }catch(error){note(error.message);}
@@ -378,7 +388,7 @@ async function show(options={}){
       if(options.finishCapture&&capturing)await finish();
       if(options.startCapture&&!capturing&&!connecting&&canStart())await start(options);
       if(options.toggleCapture){if(capturing)await finish();else if(!connecting&&canStart())await start();}
-    }catch(error){if(visible&&generation===showGeneration){note(error.message);$('status').textContent='暂时无法打开文稿';}}
+    }catch(error){if(visible&&generation===showGeneration){note(error.message);$('status').textContent=t('暂时无法打开文稿');}}
   })().finally(()=>{if(activation===run)activation=null;});activation=run;return run;
 }
 host?.onHide?.(hide);host?.onShow?.(show);host?.onTarget?.(updateTarget);
@@ -388,9 +398,7 @@ host?.onResumeQuestion?.(()=>{
   document.querySelector('.voice-editor').getAnimations().forEach(animation=>animation.cancel());
   revealSpeech();
 });
-document.querySelector('.voice-floor').addEventListener('dblclick',close);
-$('close-editor').addEventListener('click',close);
-window.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close();}});
+const updateWave=bindEditorSurface(document,close);
 window.addEventListener('beforeunload',()=>stopCapture());
 if(lab){
   document.documentElement.classList.add('lab-editor');

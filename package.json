@@ -2,7 +2,7 @@
   "name": "wilco-voice",
   "license": "Apache-2.0",
   "productName": "Wilco",
-  "version": "0.11.0-rc.3",
+  "version": "0.11.0-rc.4",
   "talkDiagnostics": false,
   "private": true,
   "type": "module",
@@ -60,6 +60,7 @@
       "package.json"
     ],
     "extraResources": [
+      { "from": ".", "to": "licenses", "filter": ["LICENSE", "THIRD_PARTY_NOTICES*.md", "native/licenses/*.txt"] },
       {
         "from": "desktop/assets/icon.ico",
         "to": "Wilco.ico"
@@ -100,8 +101,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "installerLanguages": ["zh_CN", "en_US"],
-      "language": "2052",
+      "installerLanguages": ["en_US", "zh_CN"],
+      "displayLanguageSelector": true,
       "perMachine": false,
       "allowElevation": false
     },

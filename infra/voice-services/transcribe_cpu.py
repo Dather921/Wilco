@@ -86,7 +86,6 @@ class LocalRecognizer:
             sp.n_threads = threads
             ok(lib.transcribe_session_init(self.model, C.byref(sp), C.byref(self.session)), 'init')
             lib.transcribe_run_params_init(C.byref(self.rp))
-            self.rp.language = b'zh'
             self.rp.itn = 2 if 'nano' in model_file.name.lower() else 0
             # Compile accelerator kernels before the first real utterance.
             if self.backend.lower() != 'cpu':
@@ -95,7 +94,8 @@ class LocalRecognizer:
             self.close()
             raise
 
-    def transcribe(self, pcm):
+    def transcribe(self, pcm, language='zh'):
+        self.rp.language = b'en' if language == 'en' else b'zh'
         samples = np.frombuffer(pcm, dtype='<i2').astype(np.float32) / 32768
         data = samples.ctypes.data_as(C.POINTER(C.c_float))
         ok(self.lib.transcribe_run(self.session, data, samples.size, C.byref(self.rp)), 'run')

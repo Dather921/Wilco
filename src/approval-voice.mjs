@@ -33,7 +33,7 @@ export function bridgeApprovalVoice(client,{engine,localSpeaker,executionId,ques
     upstream=createSocket(s.asrUrl||'ws://127.0.0.1:8777/v1/asr');
     engine.on('tasks',check);
     timer=setTimeout(()=>fail('语音回答已超时，可点击麦克风重试或使用批准、拒绝按钮'),20000);timer.unref?.();
-    upstream.on('open',()=>upstream.send(JSON.stringify({type:'session.update',session:{type:'realtime',instructions:'仅转写用户回答，不回复。',tools:[],tool_choice:'none',output_modalities:['text'],audio:{input:{turn_detection:{type:'server_vad',create_response:false,interrupt_response:false}}}}})));
+    upstream.on('open',()=>upstream.send(JSON.stringify({type:'session.update',session:{type:'realtime',...(s.speechLanguage==='en'?{language:'en'}:{}),instructions:'仅转写用户回答，不回复。',tools:[],tool_choice:'none',output_modalities:['text'],audio:{input:{turn_detection:{type:'server_vad',create_response:false,interrupt_response:false}}}}})));
     upstream.on('message',raw=>{
       if(closed||answered)return;
       try{

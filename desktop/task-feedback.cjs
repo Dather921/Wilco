@@ -1,3 +1,4 @@
+const {t}=require('../web/i18n.js');
 const path=require('node:path'),fs=require('node:fs');
 
 class TaskFeedbackWindow {
@@ -61,9 +62,9 @@ class TaskFeedbackWindow {
     const save=()=>{clearTimeout(this.saveTimer);this.saveTimer=setTimeout(()=>{if(this.appliedMode==='expanded'&&!win.isDestroyed()){this.saved=win.getBounds();if(this.file)try{fs.writeFileSync(this.file,JSON.stringify(this.saved));}catch{}}},150);this.saveTimer.unref?.();};
     win.on('move',save);win.on('resize',save);
     win.webContents.on('context-menu',()=>this.electron.Menu.buildFromTemplate([
-      {label:'打开任务主页',click:()=>this.openHome()},
-      {label:'收起到小球',enabled:this.mode!=='compact',click:()=>this.setMode('compact')},
-      {label:'隐藏悬浮球',click:()=>this.hide(true)}
+      {label:t('打开任务主页'),click:()=>this.openHome()},
+      {label:t('收起到小球'),enabled:this.mode!=='compact',click:()=>this.setMode('compact')},
+      {label:t('隐藏悬浮球'),click:()=>this.hide(true)}
     ]).popup({window:win}));
     this.loading=win.loadURL(this.backend.origin+'/task-feedback.html').catch(error=>{if(!win.isDestroyed())win.destroy();throw error;}).finally(()=>{if(this.window===win||!this.window)this.loading=null;});await this.loading;
   }

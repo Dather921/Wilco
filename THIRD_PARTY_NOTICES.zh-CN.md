@@ -23,4 +23,5 @@
 
 - 语音运行库使用 [Python](https://docs.python.org/3/license.html)、[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp)、[Silero VAD](https://github.com/snakers4/silero-vad)、[qwentts.cpp](https://github.com/ServeurpersoCom/qwentts.cpp) 和相关 Python、GGML 本机库。Windows VC 运行库的分发适用 [Microsoft 许可条款](https://visualstudio.microsoft.com/license-terms/)。
 - 识别与播报权重由用户在设置中下载或导入。转换文件和原模型的许可需分别查看。[Fun-ASR Nano](https://huggingface.co/handy-computer/Fun-ASR-Nano-2512-gguf) · [Qwen3-ASR](https://huggingface.co/handy-computer/Qwen3-ASR-0.6B-gguf) · [Qwen3-TTS](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF) · [下载清单](desktop/speech-models.cjs)
-- 构建者提供的 `reference.wav` 会随桌面包分发。请取得录音、声音使用和再分发所需的授权，并按来源要求署名。
+- RC4 Windows 版使用 CosyVoice 仓库内的 `asset/zero_shot_prompt.wav` 作为播报参考音频 `reference.wav`。该项目采用 Apache-2.0 许可证，样例 SHA-256 为 `c7b31d6dbe7cc6a716dded00550db5b50940bf209e424e4ad207b12e657c8ff6`。自行更换录音时请确保拥有录音的使用和分发许可。[CosyVoice 样例](https://github.com/FunAudioLLM/CosyVoice/blob/main/asset/zero_shot_prompt.wav) · [许可证](https://github.com/FunAudioLLM/CosyVoice/blob/main/LICENSE)
+- 安装包附有 Silero VAD、qwentts.cpp、GGML 和 cpp-httplib 的许可文本。[运行库许可证](native/licenses)

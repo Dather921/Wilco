@@ -126,7 +126,7 @@ class Qwen:
         p = Params()
         self.tts_params(C.byref(p))
         p.text = text.encode()
-        p.lang = b'chinese'
+        p.lang = b'chinese' if any('\u3400' <= ch <= '\u9fff' for ch in text) else b'english'
         p.seed = 20261130
         p.max_new_tokens = min(2048, max(160, len(text)*12))
         p.ref_spk_emb = self.ref.ref_spk_emb

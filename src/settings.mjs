@@ -42,7 +42,7 @@ export function loadSettings() {
   fs.mkdirSync(privateDir, { recursive: true });
   applyPendingEditorConnection(privateDir);
   const defaults = { baseUrl: '', apiKey: '', model: '', workspace: path.join(os.homedir(), 'VoiceWork'),
-    ...keywordDefaults, recordShortcut:'Control+Alt+D',codexApproval:'auto-review',confirmTasks:true, speakerIsolation:false, speakerServiceUrl:'ws://127.0.0.1:8776', microphoneId:'default', microphoneLabel:'', speakerId:'default', speakerLabel:'', speechUrl: 'ws://127.0.0.1:8765/v1/realtime', speechConnectionMode:'direct',
+    ...keywordDefaults, uiLanguage:process.env.WILCO_UI_LANGUAGE==='en'?'en':'zh-CN', speechLanguage:'zh-CN', recordShortcut:'Control+Alt+D',codexApproval:'auto-review',confirmTasks:true, speakerIsolation:false, speakerServiceUrl:'ws://127.0.0.1:8776', microphoneId:'default', microphoneLabel:'', speakerId:'default', speakerLabel:'', speechUrl: 'ws://127.0.0.1:8765/v1/realtime', speechConnectionMode:'direct',
     editorBackend:'speech',editorBaseUrl:'http://127.0.0.1:8003/v1',editorModel:'talk-voice-35b',speechPartialMode:'snapshot',
     speculationEnabled:true,systemInfoEnabled:true,editorSegmentMs:5000,speechBackend:'standalone',asrUrl:'ws://127.0.0.1:8777/v1/asr',ttsUrl:'http://127.0.0.1:8778',ttsVoice:'Vivian',editorSpeechOutput:'auto',thoughtWaitMs:5500,editorTimeoutMs:180000,maxSteps: 20, timeoutMs: 180000 };
   const loaded = fs.existsSync(settingsPath) ? JSON.parse(fs.readFileSync(settingsPath, 'utf8').replace(/^\uFEFF/, '')) : {};
@@ -81,6 +81,11 @@ export function saveSettings(patch) {
   const original=loadSettings();
   const previousAddress=original.editorBaseUrl;
   const value = applyKeywordSettings(original,patch);
+  for(const key of ['uiLanguage','speechLanguage']){
+    if(patch[key]===undefined)continue;
+    if(!['en','zh-CN'].includes(patch[key]))throw Error('请选择支持的语言。');
+    value[key]=patch[key];
+  }
   if(patch.speechModels!==undefined){
     const {asr,tts}=patch.speechModels;
     if(!['nano','qwen'].includes(asr)||!['off','light','full'].includes(tts))throw Error('请选择可用的语音模型。');

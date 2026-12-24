@@ -13,6 +13,10 @@ export function partialTranscript(previous,event,mode='snapshot') {
 
 export function stripBufferedWakePrefix(text,phrase){
   const source=String(text||'').trimStart();
+  if(/^[a-z]+(?: [a-z]+){1,4}$/i.test(phrase)){
+    const prefix=new RegExp('^'+phrase.split(' ').join('[\\s,.!]+')+'(?:[\\s,.!?，。！？]+|$)','i');
+    return source.replace(prefix,'');
+  }
   return phrase&&source.startsWith(phrase)?source.slice(phrase.length).replace(/^[\s，,。.!！?？]+/u,''):String(text||'');
 }
 
@@ -185,7 +189,7 @@ export function bridgeEditorSpeech(client, {editor, localSpeaker, settings,dispa
     upstream = new WebSocket(url, {handshakeTimeout:10000, maxPayload:2*1024*1024,headers:trace?{'X-Talk-Trace-ID':trace.id}:{}});
     record('asr','connection.start');
     upstream.on('open', () => up({type:'session.update', session:{type:'realtime',
-      instructions:'仅转写用户语音，不回复，不执行，不调用工具。', tools:[], tool_choice:'none',...(settings().speechBackend==='standalone'?{max_segment_ms:Math.max(2000,Math.min(10000,settings().editorSegmentMs||5000))}:{}),
+      instructions:'仅转写用户语音，不回复，不执行，不调用工具。', tools:[], tool_choice:'none',...(settings().speechBackend==='standalone'?{...(settings().speechLanguage==='en'?{language:'en'}:{}),max_segment_ms:Math.max(2000,Math.min(10000,settings().editorSegmentMs||5000))}:{}),
       output_modalities:['text'], audio:{input:{turn_detection:{type:'server_vad', create_response:false, interrupt_response:false}}}}}));
     timer = setTimeout(()=>fail('转写连接超时，文稿已保留'),15000);
     upstream.on('message', raw => {

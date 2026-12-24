@@ -29,7 +29,7 @@ def prepare():
         shutil.copy2(LIB/name,(SDK if name.endswith('.lib') else OUTPUT)/name)
     model_manifest=json.loads((MODEL.parent/'model-manifest.json').read_text(encoding='utf8'))
     model_hashes={Path(item['file']).name:item['sha256'] for item in model_manifest['files']}
-    for src,target in [('encoder-epoch-13-avg-2-chunk-8-left-64.int8.onnx','encoder.onnx'),('decoder-epoch-13-avg-2-chunk-8-left-64.onnx','decoder.onnx'),('joiner-epoch-13-avg-2-chunk-8-left-64.int8.onnx','joiner.onnx'),('tokens.txt','tokens.txt')]:
+    for src,target in [('encoder-epoch-13-avg-2-chunk-8-left-64.int8.onnx','encoder.onnx'),('decoder-epoch-13-avg-2-chunk-8-left-64.onnx','decoder.onnx'),('joiner-epoch-13-avg-2-chunk-8-left-64.int8.onnx','joiner.onnx'),('tokens.txt','tokens.txt'),('en.phone','en.phone')]:
         if hashlib.sha256((MODEL/src).read_bytes()).hexdigest()!=model_hashes[src]:raise RuntimeError('Model hash mismatch: '+src)
         shutil.copy2(MODEL/src,OUTPUT/target)
     from pypinyin import pinyin,Style
