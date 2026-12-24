@@ -2,7 +2,7 @@
   "name": "wilco-voice",
   "license": "Apache-2.0",
   "productName": "Wilco",
-  "version": "0.11.0-rc.2",
+  "version": "0.11.0-rc.3",
   "talkDiagnostics": false,
   "private": true,
   "type": "module",

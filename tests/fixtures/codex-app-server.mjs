@@ -16,7 +16,7 @@ rl.on('line',line=>{
  else if(m.method==='config/read')out({id:m.id,result:{config:{mcp_servers:{unrelated:{enabled:true}}}}});
  else if(m.method==='thread/start'||m.method==='thread/resume'){
    const native=!m.params.config;
-   policy={sandbox:m.params.sandbox,approvalPolicy:m.params.approvalPolicy};
+   policy={sandbox:m.params.sandbox,approvalPolicy:m.params.approvalPolicy,approvalsReviewer:m.params.approvalsReviewer};
    if(!native)assert.equal(m.params.sandbox,'read-only');
    if(native)assert.equal(m.params.config,undefined);
    else {assert.equal(m.params.approvalPolicy,'never');assert.equal(m.params.config['features.shell_tool'],false);assert.equal(m.params.config.mcp_servers.unrelated.enabled,false);}

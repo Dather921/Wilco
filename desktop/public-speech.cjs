@@ -12,7 +12,8 @@ class PublicSpeech {
     this.children=new Map();
   }
   status(){
-    return {models:this.store.inventory(),loading:!!this.pending,error:this.error||'',ready:this.ready===true};
+    const devices=Object.fromEntries([...this.children].filter(([,w])=>w.device).map(([role,w])=>[role,w.device]));
+    return {devices,models:this.store.inventory(),loading:!!this.pending,error:this.error||'',ready:this.ready===true};
   }
   async stop(role){
     const worker=this.children.get(role);
@@ -26,7 +27,7 @@ class PublicSpeech {
     if(this.children.get(role)?.key===key)return;
     await this.stop(role);
     if(key==='off'||this.closed)return;
-    const child=spawn(path.join(this.root,'runtime/python.exe'),['-I','-B',path.join(this.root,'demo_speech.py'),cpu?'tts-cpu':role],{
+    const child=spawn(path.join(this.root,'runtime/python.exe'),['-I','-B',path.join(this.root,'demo_speech.py'),cpu?role+'-cpu':role],{
       cwd:this.root,windowsHide:true,stdio:'ignore',env:{
         ...process.env,TALK_MODEL_DIR:this.store.directory,
         TALK_ASR_FILE:files[choice.asr].file,TALK_TTS_FILE:files[choice.tts]?.file||'',
@@ -51,6 +52,7 @@ class PublicSpeech {
     while(this.children.get(role)===worker && Date.now()<end){
       const health=await fetch('http://127.0.0.1:'+ports[role]+'/health',{signal:AbortSignal.timeout(700),redirect:'error'}).then(r=>r.json()).catch(()=>null);
       if(health?.ready&&health.role===role&&health.pid===child.pid){
+        worker.device=health.adapter||health.device||'CPU';
         available=true;
         return;
       }
@@ -62,7 +64,7 @@ class PublicSpeech {
     }
     await this.stop(role);
     if(this.closed)return;
-    if(role==='tts'&&!cpu)return this.start(role,choice,true);
+    if(!cpu)return this.start(role,choice,true);
     throw Error(label+'模型未能启动，请检查可用内存，或在设置里换用其他模型。');
   }
   async load(choice){

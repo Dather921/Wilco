@@ -9,7 +9,7 @@
 
 Dictate a thought, correct it out loud, and decide what happens next. Keep the text as a note or ask Codex to act on it. Later, you can pick up the same task with another voice instruction.
 
-**Windows x64 · 0.11.0-rc.2 · Apache-2.0**
+**Windows x64 · 0.11.0-rc.3 · Apache-2.0**
 
 The desktop interface is currently in Simplified Chinese. Use the Chinese phrases below for the guided exercise and voice commands. The English translations explain what each phrase does.
 
@@ -28,10 +28,11 @@ For a note, skip the third line. Copy the text from **录入记录** (Recordings
 
 ## Get started
 
-1. **Connect a text model.** In **任务助手** (Task assistant), enter your API key, select or type a model name, and click **测试连接** (Test connection). Choose a model with tool calling from DeepSeek, Zhipu GLM, Alibaba Cloud Model Studio, Kimi, OpenAI, or a custom OpenAI-compatible endpoint.
-2. **Choose local speech models.** Fun-ASR Nano and Qwen3-TTS 1.7B together download about 2.40 GB. You can also choose Qwen3-ASR, switch to 0.6B speech synthesis, turn playback off, or import files from a folder.
-3. **Practice.** Open **使用示例** (Examples) to try dictating, correcting, and finishing a recording. The rewrite step sends text to your selected model. Wilco discards practice drafts and keeps practice separate from live tasks.
-4. **Run tasks with Codex.** Install and sign in to Codex on this PC, then choose a working folder in **任务助手**. Codex uses its own account, tools, and permissions. It is the execution backend available in this desktop release.
+1. **Choose a shortcut.** The default is Ctrl+Alt+D. You can change it in **快捷键** (Shortcuts).
+2. **Connect a text model.** In **任务助手** (Task assistant), enter your API key, select or type a model name, and click **测试连接** (Test connection). Choose a model with tool calling from DeepSeek, Zhipu GLM, Alibaba Cloud Model Studio, Kimi, OpenAI, or a custom OpenAI-compatible endpoint.
+3. **Choose local speech models.** Fun-ASR Nano and Qwen3-TTS 1.7B together download about 2.40 GB. You can also choose Qwen3-ASR, switch to 0.6B speech synthesis, turn playback off, or import files from a folder.
+4. **Set your wake and finish phrases.** Select your microphone and speakers. Try the one-time guided recording with your chosen phrases or shortcut. The rewrite step sends practice text to your selected model. Practice drafts are discarded and never dispatched.
+5. **Run tasks with Codex.** Install and sign in to Codex on this PC, then choose a working folder in **任务助手**. Codex uses its own account, tools, and permissions. It is the execution backend available in this desktop release.
 
 See the [user guide](docs/usage.md) for setup, speaker enrollment, offline imports, and troubleshooting.
 

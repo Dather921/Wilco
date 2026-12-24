@@ -9,11 +9,14 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
-from qwen_cpp_backend import Qwen
+from qwen_cpp_backend import Qwen, select_vulkan
 
 
 class State:
     def __init__(self, root, model, device='CPU', library_dir=None):
+        self.adapter = device
+        if device == 'auto':
+            device, self.adapter = select_vulkan(library_dir)
         self.device = device
         self.backend = 'qwentts.cpp-' + ('vulkan' if device.startswith('Vulkan') else 'cpu')
         self.model = Qwen(root, model, device, library_dir)
@@ -41,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != '/health':
             return self.reply(404, {'error': 'Not found'})
         self.reply(200, {'ready': True, 'pid': os.getpid(), 'role': 'tts', 'backend': 'qwentts.cpp',
-                        'task': 'Base', 'device': self.server.state.device, 'streaming': True,
+                        'task': 'Base', 'device': self.server.state.device, 'adapter': self.server.state.adapter, 'streaming': True,
                         'sample_rate': 24000, 'reference_cached': True,
                         'fixed_voice': True, 'voice_profile': self.server.state.voice,
                         'busy': self.server.state.lock.locked()})

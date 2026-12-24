@@ -49,7 +49,7 @@ The desktop release uses native Codex mode. Wilco starts `codex app-server --std
 | Component | Inputs and outputs |
 | --- | --- |
 | Electron and the local Node.js service | Windows communicate through preload scripts and local endpoints. The service manages sessions, tasks, history, and tool call validation. |
-| Recognition and playback workers | The workers bind to `127.0.0.1` on ports `19877` and `19878` respectively. Wilco checks each process ID and role at startup. Recognition runs on CPU. Playback tries Vulkan and falls back to CPU. |
+| Recognition and playback workers | The workers bind to `127.0.0.1` on ports `19877` and `19878` respectively. Wilco checks each process ID and role at startup. Recognition and playback select devices independently. Both prefer a discrete Vulkan GPU and can fall back to CPU. |
 | Configured text provider | The provider receives text, editing instructions, and relevant context. It returns edits, clarification requests, or task actions. Task context can include titles, status, pending questions, and result excerpts. |
 | Storage | SQLite stores tasks. Electron safeStorage protects the text model key on Windows. See the [user guide](usage.md) for the data locations. |
 

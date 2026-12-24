@@ -84,7 +84,7 @@ function buttons(){
     $('lab-finish').disabled=!capturing||labFinishing;
     $('lab-state').textContent=labFinishing?'正在复核文稿':capturing?'正在录音':connecting?'正在打开麦克风':!channelReady?'录入连接不可用':documentState?.status==='awaiting_clarification'?'等待澄清':'麦克风已关闭';
   }
-  $('waveform').setAttribute('aria-label',capturing?'正在聆听，说好就这样结束':'等待唤醒词你好助手');
+  $('waveform').setAttribute('aria-label',capturing?'正在聆听，说结束词完成录入':'等待唤醒词');
 }
 function peek(text=documentState?.preview||documentState?.pendingSegments?.filter(p=>p.previewable).at(-1)?.text||documentState?.blocks?.filter(b=>b.text.trim()).at(-1)?.text){
   $('peek').textContent=text||'随时说，也可以随时改。';
@@ -399,4 +399,3 @@ if(lab){
   $('lab-finish').onclick=()=>void finish();
 }
 if(!host)void show();
-window.addEventListener('keydown',event=>{if(event.ctrlKey&&event.altKey&&event.code==='KeyD'){event.preventDefault();void show({toggleCapture:true});}});

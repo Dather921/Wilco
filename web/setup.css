@@ -1,4 +1,4 @@
-/* Setup and preferences share a single four-page surface. */
+/* Configuration fields are shared by two distinct surfaces. */
 #settings-dialog {
   width: min(900px, 94vw); height: min(616px, calc(100vh - 58px)); padding: 0;
   max-width: none; max-height: none; border: 1px solid #dedfe2; border-radius: 20px;
@@ -7,68 +7,68 @@
   overflow: hidden;
 }
 #settings-dialog::backdrop { background: #25344726; backdrop-filter: blur(5px); }
-#settings-dialog [hidden] { display: none !important; }
-#settings-dialog .preferences { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: 191px 1fr; height: 100%; }
-#settings-dialog aside { display: flex; flex-direction: column; background: #f7f8f9; padding: 30px 14px 20px; border-right: 1px solid #edeef0; }
+:is(#settings-dialog,#onboarding) [hidden] { display: none !important; }
+:is(#settings-dialog,#onboarding) .preferences { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: 191px 1fr; height: 100%; }
+:is(#settings-dialog,#onboarding) aside { display: flex; flex-direction: column; background: #f7f8f9; padding: 30px 14px 20px; border-right: 1px solid #edeef0; }
 .setup-wordmark { display: flex; gap: 8px; align-items: center; padding-left: 8px; font-size: 23px; font-weight: 650; letter-spacing: -1px; }
-#settings-dialog aside nav { display: grid; gap: 4px; margin-top: 35px; }
-#settings-dialog button { background: transparent; border: 0; color: #444a52; padding: 9px 14px; border-radius: 9px; font-size: 14px; line-height: 1.5; box-shadow: none; cursor: pointer; }
-#settings-dialog button:hover { background: #eff1f3; }
-#settings-dialog button:disabled { opacity: .55; cursor: default; }
-#settings-dialog aside button { text-align: left; padding: 11px 16px; }
-#settings-dialog aside button[aria-current=page] { background: #e6e9ed; font-weight: 600; color: #23262a; }
+:is(#settings-dialog,#onboarding) aside nav { display: grid; gap: 4px; margin-top: 35px; }
+:is(#settings-dialog,#onboarding) button { background: transparent; border: 0; color: #444a52; padding: 9px 14px; border-radius: 9px; font-size: 14px; line-height: 1.5; box-shadow: none; cursor: pointer; }
+:is(#settings-dialog,#onboarding) button:hover { background: #eff1f3; }
+:is(#settings-dialog,#onboarding) button:disabled { opacity: .55; cursor: default; }
+:is(#settings-dialog,#onboarding) aside button { text-align: left; padding: 11px 16px; }
+:is(#settings-dialog,#onboarding) aside button[aria-current=page] { background: #e6e9ed; font-weight: 600; color: #23262a; }
 #version { margin: auto 15px 0; color: #767d87; }
 .preference-page { display: flex; flex-direction: column; position: relative; min-height: 0; min-width: 0; }
-#settings-dialog #close-settings { position: absolute; right: 14px; top: 12px; font-size: 21px; color: #6d747f; padding: 2px 10px; }
+:is(#settings-dialog,#onboarding) #close-settings { position: absolute; right: 14px; top: 12px; font-size: 21px; color: #6d747f; padding: 2px 10px; }
 .setup-scroll { flex: 1; min-height: 0; overflow: auto; padding: 34px 42px 14px; scrollbar-width: thin; }
-#settings-dialog h1 { font-size: 24px; font-weight: 650; line-height: 1.4; margin: 0 0 7px; letter-spacing: -.4px; }
-#settings-dialog h2, #settings-dialog legend { font-size: 15px; font-weight: 600; margin: 0 0 10px; padding: 0; }
-#settings-dialog p { color: #666e78; font-size: 13px; margin: 5px 0 16px; line-height: 1.85; }
-#settings-dialog fieldset { border: 0; margin: 24px 0; padding: 0; }
-#settings-dialog .choices { display: flex; gap: 10px; }
-#settings-dialog .choices label {
+:is(#settings-dialog,#onboarding) h1 { font-size: 24px; font-weight: 650; line-height: 1.4; margin: 0 0 7px; letter-spacing: -.4px; }
+:is(#settings-dialog,#onboarding) h2, :is(#settings-dialog,#onboarding) legend { font-size: 15px; font-weight: 600; margin: 0 0 10px; padding: 0; }
+:is(#settings-dialog,#onboarding) p { color: #666e78; font-size: 13px; margin: 5px 0 16px; line-height: 1.85; }
+:is(#settings-dialog,#onboarding) fieldset { border: 0; margin: 24px 0; padding: 0; }
+:is(#settings-dialog,#onboarding) .choices { display: flex; gap: 10px; }
+:is(#settings-dialog,#onboarding) .choices label {
   display: grid; position: relative; margin: 0; padding: 14px 16px; gap: 2px;
   flex: 1; border: 1px solid #e2e5e9; border-radius: 12px; cursor: pointer;
 }
-#settings-dialog .choices label:has(:checked) { border-color: #363e47; background: #f7f9fb; box-shadow: inset 0 0 0 .5px #363e47; }
-#settings-dialog .choices label:hover { border-color: #88909d; }
-#settings-dialog input[type=radio] { position: absolute; top: 17px; right: 14px; margin: 0; width: 15px; height: 15px; accent-color: #20272e; }
-#settings-dialog b { font-size: 14px; font-weight: 600; }
-#settings-dialog .choices small, #settings-dialog .choices span { font-size: 12px; color: #687482; }
-#settings-dialog .choices span { margin-top: 9px; font-variant-numeric: tabular-nums; }
-#settings-dialog .choices input:disabled { cursor: wait; }
-.model-line, #settings-dialog .pref-row { display: flex; align-items: center; justify-content: space-between; font-weight: 500; gap: 12px; margin: 0; }
-#settings-dialog .pref-row { padding: 12px 0; border-bottom: 1px solid #f0f1f2; min-height: 58px; }
-#settings-dialog .pref-row select, #settings-dialog .pref-row input:not([type=checkbox]), #settings-dialog .input-action {
+:is(#settings-dialog,#onboarding) .choices label:has(:checked) { border-color: #363e47; background: #f7f9fb; box-shadow: inset 0 0 0 .5px #363e47; }
+:is(#settings-dialog,#onboarding) .choices label:hover { border-color: #88909d; }
+:is(#settings-dialog,#onboarding) input[type=radio] { position: absolute; top: 17px; right: 14px; margin: 0; width: 15px; height: 15px; accent-color: #20272e; }
+:is(#settings-dialog,#onboarding) b { font-size: 14px; font-weight: 600; }
+:is(#settings-dialog,#onboarding) .choices small, :is(#settings-dialog,#onboarding) .choices span { font-size: 12px; color: #687482; }
+:is(#settings-dialog,#onboarding) .choices span { margin-top: 9px; font-variant-numeric: tabular-nums; }
+:is(#settings-dialog,#onboarding) .choices input:disabled { cursor: wait; }
+.model-line, :is(#settings-dialog,#onboarding) .pref-row { display: flex; align-items: center; justify-content: space-between; font-weight: 500; gap: 12px; margin: 0; }
+:is(#settings-dialog,#onboarding) .pref-row { padding: 12px 0; border-bottom: 1px solid #f0f1f2; min-height: 58px; }
+:is(#settings-dialog,#onboarding) .pref-row select, :is(#settings-dialog,#onboarding) .pref-row input:not([type=checkbox]), :is(#settings-dialog,#onboarding) .input-action {
   width: 63%; min-width: 0; padding: 9px 11px; color: #31363c; border: 1px solid #dce0e5;
   border-radius: 8px; background: #fff; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; text-align: left;
 }
-#settings-dialog input[type=checkbox] { width: 18px; height: 18px; accent-color: #252b34; }
-#settings-dialog #model-files { font-size: 11px; overflow-wrap: anywhere; }
+:is(#settings-dialog,#onboarding) input[type=checkbox] { width: 18px; height: 18px; accent-color: #252b34; }
+:is(#settings-dialog,#onboarding) #model-files { font-size: 11px; overflow-wrap: anywhere; }
 #download-progress { width: 100%; height: 6px; accent-color: #287a65; }
-#settings-dialog footer { display: flex; align-items: center; gap: 8px; padding: 18px 38px; border-top: 1px solid #edf0f2; }
+:is(#settings-dialog,#onboarding) footer { display: flex; align-items: center; gap: 8px; padding: 18px 38px; border-top: 1px solid #edf0f2; }
 #setup-status { flex: 1; font-size: 13px; color: #626c78; overflow-wrap: anywhere; }
 #setup-status.error { color: #aa443b; }
-#settings-dialog .primary { background: #23282f; color: white; min-width: 110px; }
-#settings-dialog .primary:hover { background: #353f49; }
+:is(#settings-dialog,#onboarding) .primary { background: #23282f; color: white; min-width: 110px; }
+:is(#settings-dialog,#onboarding) .primary:hover { background: #353f49; }
 #voice-lock { padding-top: 8px; }
 #voice-lock .preference-actions { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #5e6671; }
-#settings-dialog .preference-page button, #task-history button:not(.history-item):not([hidden]) {
+:is(#settings-dialog,#onboarding) .preference-page button, #task-history button:not(.history-item):not([hidden]) {
   display: inline-flex; justify-content: center; align-items: center; flex-shrink: 0;
   padding: 8px 14px; min-height: 36px; color: white; background: #282d35; border: 1px solid #282d35;
   border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer;
 }
-#settings-dialog .preference-page button:hover, #task-history button:not(.history-item):hover { background: #424a56; }
-#settings-dialog #close-settings { width: 30px; height: 30px; min-height: 30px; padding: 0; font-size: 19px; color: white; }
-#settings-dialog #assistant .pref-row { min-height: 48px; padding: 6px 0; border: none; }
-#settings-dialog #assistant .input-action { display: flex; gap: 8px; align-items: center; border: none; padding: 0; }
-#settings-dialog #assistant .input-action :is(select,input,span) { flex: 1; min-width: 0; }
+:is(#settings-dialog,#onboarding) .preference-page button:hover, #task-history button:not(.history-item):hover { background: #424a56; }
+:is(#settings-dialog,#onboarding) #close-settings { width: 30px; height: 30px; min-height: 30px; padding: 0; font-size: 19px; color: white; }
+:is(#settings-dialog,#onboarding) #assistant .pref-row { min-height: 48px; padding: 6px 0; border: none; }
+:is(#settings-dialog,#onboarding) #assistant .input-action { display: flex; gap: 8px; align-items: center; border: none; padding: 0; }
+:is(#settings-dialog,#onboarding) #assistant .input-action :is(select,input,span) { flex: 1; min-width: 0; }
 #workspace-path { text-overflow: ellipsis; overflow: hidden; }
-#settings-dialog input[readonly] { background: #f6f7f8 !important; }
-#settings-dialog .connection, .practice-controls { display: flex; align-items: center; gap: 12px; color: #616872; font-size: 13px; }
-#settings-dialog .connection { padding: 10px 0 18px; border-bottom: 1px solid #eaedf0; margin-bottom: 18px; }
-#settings-dialog #agent-note { margin: 0 0 6px; }
-#settings-dialog #assistant h2 { margin: 0 0 3px; }
+:is(#settings-dialog,#onboarding) input[readonly] { background: #f6f7f8 !important; }
+:is(#settings-dialog,#onboarding) .connection, .practice-controls { display: flex; align-items: center; gap: 12px; color: #616872; font-size: 13px; }
+:is(#settings-dialog,#onboarding) .connection { padding: 10px 0 18px; border-bottom: 1px solid #eaedf0; margin-bottom: 18px; }
+:is(#settings-dialog,#onboarding) #agent-note { margin: 0 0 6px; }
+:is(#settings-dialog,#onboarding) #assistant h2 { margin: 0 0 3px; }
 #probe-result.success { color: #166452; }
 #probe-result.error { color: #a0372b; }
 .lesson { padding: 0; display: grid; gap: 7px; }
@@ -78,17 +78,49 @@
 .lesson small:not(:empty) { display: block; color: #32705c; font-size: 13px; overflow-wrap: anywhere; }
 #lesson-draft { border-left: 3px solid #427667; margin: 12px 0; padding: 6px 14px; overflow-wrap: anywhere; }
 #mic-level { width: 70px; }
-#settings-dialog #guide h2 { margin: 20px 0 2px; }
-#history-guide { margin-left: auto; }
+:is(#settings-dialog,#onboarding) #guide h2 { margin: 20px 0 2px; }
+
 #task-history #history-record { margin-left: 0; }
 #speech-state { font-size: 12px; color: #687482; }
-#task-history #show-task-history { margin-left: 0; }
+#task-history #show-task-history { margin-left: auto; }
 #task-history .history-heading { gap: 12px; }
-#settings-dialog :focus-visible { outline: 2px solid #527297; outline-offset: 2px; }
+:is(#settings-dialog,#onboarding) :focus-visible { outline: 2px solid #527297; outline-offset: 2px; }
 @media(max-height:720px){
-  #settings-dialog .setup-scroll { padding-top: 22px; }
-  #settings-dialog #assistant .pref-row { min-height: 44px; padding: 4px 0; }
-  #settings-dialog .connection { margin-bottom: 12px; padding: 6px 0 12px; }
-  #settings-dialog fieldset { margin: 16px 0; }
-  #settings-dialog footer { padding-block: 12px; }
+  :is(#settings-dialog,#onboarding) .setup-scroll { padding-top: 22px; }
+  :is(#settings-dialog,#onboarding) #assistant .pref-row { min-height: 44px; padding: 4px 0; }
+  :is(#settings-dialog,#onboarding) .connection { margin-bottom: 12px; padding: 6px 0 12px; }
+  :is(#settings-dialog,#onboarding) fieldset { margin: 16px 0; }
+  :is(#settings-dialog,#onboarding) footer { padding-block: 12px; }
 }
+:is(#settings-dialog,#onboarding) .pref-row .input-action { overflow: visible; min-width: 0; }
+:is(#settings-dialog,#onboarding) #assistant .input-action > button { flex: none; }
+:is(#settings-dialog,#onboarding) #assistant .input-action > :is(select,input) { width: 0; }
+:is(#settings-dialog,#onboarding) #assistant .input-action span { white-space: nowrap; }
+#settings-dialog .preference-page #close-settings {
+  background: #f1f3f5; border: 1px solid #d7dce2; color: #353e48; font-size: 22px;
+  display: grid; place-items: center; line-height: 1; right: 20px; top: 15px; z-index: 2;
+}
+#settings-dialog .preference-page #close-settings:hover { background: #e0e5eb; }
+#settings-dialog .setup-scroll { padding-right: 62px; }
+#onboarding:not([hidden]) {
+  position: fixed; inset: 46px 0 0; background: #f7f8fa; display: grid; place-items: center;
+  color: #202327; font: 14px/1.6 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+}
+#onboarding .setup-frame {
+  width: min(760px, 95vw); height: min(680px, calc(100vh - 74px)); min-height: 0;
+  background: white; border: 1px solid #e1e5e9; border-radius: 20px;
+  display: grid; grid-template-rows: auto minmax(0,1fr); box-shadow: 0 12px 40px #25334809;
+}
+#onboarding .steps { display: flex; align-items: center; gap: 22px; padding: 26px 42px 0; color: #59616c; }
+#step-progress { height: 5px; flex: 1; accent-color: #287a65; }
+#onboarding .setup-scroll { padding-top: 20px; }
+#onboarding #voice-lock { display: none; }
+#onboarding .lesson li { flex-wrap: wrap; gap: 8px 20px; }
+#onboarding .lesson small { margin-left: auto; max-width: 55%; }
+#onboarding .lesson li.current { border-color: #287a65; }
+.shortcut-box { display: grid; gap: 12px; margin: 34px 0 12px; }
+#record-shortcut {
+  height: 88px; font-size: 22px; font-weight: 600; letter-spacing: .4px; text-align: center;
+  border: 1px solid #c8d0d9; border-radius: 14px; color: #27303c; cursor: pointer;
+}
+:is(#settings-dialog,#onboarding) #approval-note { margin: 2px 0 10px; }

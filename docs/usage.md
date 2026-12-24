@@ -8,10 +8,11 @@ The app currently uses Simplified Chinese. This guide pairs the labels you see w
 
 ## Try dictation
 
-1. Open **任务助手** (Task assistant). Choose a provider, check the API endpoint, and enter the corresponding API key. Click **获取模型** (Fetch models) or **手动填写** (Enter manually), then **测试连接** (Test connection). The test sends a short tool call request. Your provider may charge for it.
-2. In **语音模型** (Speech models), choose recognition and playback options. Click **下载并使用** (Download and use). To start with an 891 MB download, choose Fun-ASR Nano and **关闭播报** (Turn off playback).
-3. In **声音与唤醒** (Audio and wake word), select your microphone and speakers. You can disable **说“你好助手”唤醒** (Wake on “你好助手”) if you prefer to click to start recording.
-4. Open **使用示例** (Examples) and click **开始练习** (Start practice). Record each line separately and click **说完了** (Done speaking) after each one. You can repeat the exercise from Settings.
+1. Choose the recording shortcut. The default is Ctrl+Alt+D. If another application uses it, press a different key combination in the shortcut field.
+2. Open **任务助手** (Task assistant). Choose a provider, check the API endpoint, and enter the corresponding API key. Click **获取模型** (Fetch models) or **手动填写** (Enter manually), then **测试连接** (Test connection). The test sends a short tool call request. Your provider may charge for it.
+3. In **语音模型** (Speech models), choose recognition and playback options. Click **下载并使用** (Download and use). To start with an 891 MB download, choose Fun-ASR Nano and **关闭播报** (Turn off playback).
+4. In **声音与唤醒** (Audio and wake word), select your microphone and speakers. You can disable **说“你好助手”唤醒** (Wake on “你好助手”) if you prefer to click to start recording.
+5. Choose two distinct phrases of 4–12 Chinese characters. On the final page say your wake phrase, use the shortcut, or click **点击开始** (Start). Read the highlighted sentence and pause after each step. Finish with your configured end phrase and click **完成** (Finish). This exercise appears only during first-run setup.
 
 | Step | Read this aloud | Check the result |
 | --- | --- | --- |
@@ -34,6 +35,12 @@ If Wilco asks what to do with a time and place, try “写成会议通知，只�
 
 Closing the main window leaves Wilco in the system tray. The tray menu lets you open tasks, recordings, or settings, and quit Wilco.
 
+## Permissions and the floating window
+
+For new tasks **替我批准** (Review for me) asks Codex to assess escalations automatically in workspace-write mode. **由我批准** sends approval requests to you. You can also inherit the local Codex settings or select full access. Full access permits file and network operations without individual approval. Existing tasks keep their original mode.
+
+Click **悬浮窗模式** to hide the main window and open the floating panel. Return using the tray. The model settings display the selected devices. A normal uninstall removes the managed speech weights and partial downloads. Upgrades keep the weights. User history and external import folders are separate.
+
 ## When other people are speaking
 
 Under **声音与唤醒**, open **只听我说** (Listen only to me). Read the displayed sentence for about six seconds in a quiet place. Test the result with a short recording. Echoes, noise, and overlapping voices can cause missed words or unwanted speech. Review sensitive actions before approving them. Enroll again after quitting and reopening Wilco.
@@ -55,7 +62,7 @@ Wilco tries ModelScope, HF Mirror, and Hugging Face in order. For offline import
 | Symptom | What to check |
 | --- | --- |
 | Models appear in the list but the connection test fails | Check that the model supports OpenAI-compatible tool calls and required tool selection. Use HTTPS for remote endpoints. For a local service, replace `PORT` in `http://127.0.0.1:PORT/v1` with the service’s port number. |
-| No text appears | Check Windows microphone access, the selected device, and the practice volume meter. If speaker filtering is on, enroll again. |
+| No text appears | Check Windows microphone access, the selected device, and the input level in Windows. If speaker filtering is on, enroll again. |
 | Speech models fail to start | Quit duplicate instances, check available memory and local ports 19877 and 19878. Try recognition with playback off, then try the smaller voice model. |
 | Editing works but tasks fail | Check your local Codex login, the working folder, and pending approvals. The connection test covers the text model used for editing. |
 

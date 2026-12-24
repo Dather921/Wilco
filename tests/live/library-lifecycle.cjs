@@ -5,7 +5,7 @@ const {app}=electron,source=path.resolve(__dirname,'../..'),root=process.env.VWA
 if(root!==source)Object.defineProperty(app,'isPackaged',{value:true});
 const directory=path.join(source,'artifacts','library-lifecycle-'+Date.now());fs.mkdirSync(directory,{recursive:true});
 app.setPath('userData',path.join(directory,'profile'));process.env.VWA_CONFIG_DIR=path.join(directory,'config');fs.mkdirSync(process.env.VWA_CONFIG_DIR,{recursive:true});
-fs.writeFileSync(path.join(process.env.VWA_CONFIG_DIR,'app-settings.json'),JSON.stringify({workspace:directory,keywordEnabled:false,speakerIsolation:false}));
+fs.writeFileSync(path.join(process.env.VWA_CONFIG_DIR,'app-settings.json'),JSON.stringify({workspace:directory,setupComplete:true,keywordEnabled:false,speakerIsolation:false}));
 process.argv.push('--workspace');const windows=[],menus=[];
 class QuietWindow extends electron.BrowserWindow{
  constructor(options){super({...options,show:false,webPreferences:{...options.webPreferences,offscreen:true}});this.fixtureVisible=false;this.fixtureWidth=options.width;windows.push(this);}
@@ -24,6 +24,8 @@ app.whenReady().then(async()=>{
  const main=windows.find(win=>win.fixtureWidth===1280),js=code=>main.webContents.executeJavaScript(code);
  await wait(()=>js("Boolean(document.querySelector('.app-navigation'))"));
  if(root!==source){assert.equal(await js("typeof window.desktopHost.devClearRecords"),'undefined');assert.equal(await js("Boolean(document.querySelector('#dev-clear-records'))"),false);report.developmentPurgeAbsent=true;}
+ assert.equal(await js("Boolean(document.getElementById('onboarding')||document.getElementById('history-guide'))"),false);
+ await js("document.getElementById('navigation-settings').click()");
  await wait(()=>js("document.querySelector('#settings-dialog').open"));
  const {productName}=require(path.join(root,'package.json'));
  assert.equal(trayTitle,productName);
@@ -35,7 +37,8 @@ app.whenReady().then(async()=>{
  assert.equal(await js("document.querySelectorAll('input[name=tts]').length"),3);
  assert.equal(await js("document.body.innerText.includes('SSH')"),false);
  assert.ok(!windows.some(win=>win.fixtureWidth===136));
- await js("document.querySelector('#later').click()");
+ assert.equal(await js("document.getElementById('codex-approval').value"),'auto-review');
+ await js("document.querySelector('#close-settings').click()");
  report.publicSetup=true;
  assert.equal(main.isVisible(),true);
  await js("window.desktopHost.windowControl('close')");assert.equal(main.isDestroyed(),false);assert.equal(main.isVisible(),false);
@@ -46,7 +49,7 @@ app.whenReady().then(async()=>{
  assert.equal(await js("typeof window.desktopHost.showTaskHistory"),'function');assert.equal(await js("Boolean(document.querySelector('#show-task-history'))"),true);
  await js("document.querySelector('#settings-dialog').close();document.querySelector('#show-task-history').click()");await wait(()=>windows.some(w=>w.webContents.getURL().endsWith('/task-feedback.html')&&w.isVisible()));
  const floating=windows.find(w=>w.webContents.getURL().endsWith('/task-feedback.html'));await floating.webContents.executeJavaScript("window.taskFeedback.hide()");assert.equal(floating.isVisible(),false);
- menu.items.find(item=>item.label.startsWith('悬浮任务')).click();await wait(()=>floating.isVisible());report.homeAndTrayReopenTaskPanel=true;
+ menu.items.find(item=>item.label==='悬浮窗模式').click();await wait(()=>floating.isVisible());assert.equal(main.isVisible(),false);report.homeAndTrayReopenTaskPanel=true;
  assert.equal(report.startupError,undefined);report.closeHidesWithoutWidget=true;report.trayNavigation=true;report.passed=true;
 }).catch(error=>{report.error=error.stack;}).finally(()=>{fs.writeFileSync(path.join(directory,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({directory,...report}));// This fixture checks hide/tray behavior, not asynchronous process shutdown.
 app.exit(report.passed?0:1);});

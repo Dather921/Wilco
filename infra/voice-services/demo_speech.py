@@ -17,7 +17,8 @@ if __name__ == '__main__':
     sys.path.insert(0, str(root))
     parent = _winapi.OpenProcess(_winapi.SYNCHRONIZE, False, os.getppid())
     threading.Thread(target=monitor_parent, args=(parent,), daemon=True).start()
-    if sys.argv[1] == 'asr':
+    if sys.argv[1] in ('asr', 'asr-cpu'):
+        os.environ['TALK_ASR_DEVICE'] = 'cpu' if sys.argv[1] == 'asr-cpu' else 'auto'
         os.environ.update(TALK_TRANSCRIBE_DIR=str(root / 'transcribe'),
                           TALK_ASR_MODEL=str(models / os.environ.get('TALK_ASR_FILE', 'asr.gguf')),
                           TALK_VAD_PATH=str(root / 'silero.onnx'))
@@ -29,7 +30,7 @@ if __name__ == '__main__':
         cpu = sys.argv[1] == 'tts-cpu'
         sys.argv = [sys.argv[0], '--root', str(models), '--port', os.environ.get('TALK_TTS_PORT', '18878'),
                     '--model', os.environ.get('TALK_TTS_FILE', 'qwen-talker-1.7b-base-Q4_K_M.gguf'),
-                    '--device', 'CPU' if cpu else 'Vulkan0',
+                    '--device', 'CPU' if cpu else 'auto',
                     '--library-dir', str(root / ('cpu' if cpu else 'vulkan'))]
         tts_cpu_service.main()
     else:

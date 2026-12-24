@@ -42,7 +42,7 @@ export function loadSettings() {
   fs.mkdirSync(privateDir, { recursive: true });
   applyPendingEditorConnection(privateDir);
   const defaults = { baseUrl: '', apiKey: '', model: '', workspace: path.join(os.homedir(), 'VoiceWork'),
-    ...keywordDefaults, confirmTasks:true, speakerIsolation:false, speakerServiceUrl:'ws://127.0.0.1:8776', microphoneId:'default', microphoneLabel:'', speakerId:'default', speakerLabel:'', speechUrl: 'ws://127.0.0.1:8765/v1/realtime', speechConnectionMode:'direct',
+    ...keywordDefaults, recordShortcut:'Control+Alt+D',codexApproval:'auto-review',confirmTasks:true, speakerIsolation:false, speakerServiceUrl:'ws://127.0.0.1:8776', microphoneId:'default', microphoneLabel:'', speakerId:'default', speakerLabel:'', speechUrl: 'ws://127.0.0.1:8765/v1/realtime', speechConnectionMode:'direct',
     editorBackend:'speech',editorBaseUrl:'http://127.0.0.1:8003/v1',editorModel:'talk-voice-35b',speechPartialMode:'snapshot',
     speculationEnabled:true,systemInfoEnabled:true,editorSegmentMs:5000,speechBackend:'standalone',asrUrl:'ws://127.0.0.1:8777/v1/asr',ttsUrl:'http://127.0.0.1:8778',ttsVoice:'Vivian',editorSpeechOutput:'auto',thoughtWaitMs:5500,editorTimeoutMs:180000,maxSteps: 20, timeoutMs: 180000 };
   const loaded = fs.existsSync(settingsPath) ? JSON.parse(fs.readFileSync(settingsPath, 'utf8').replace(/^\uFEFF/, '')) : {};
@@ -67,14 +67,14 @@ export function loadSettings() {
   if (process.env.GATEWAY_API_KEY && process.env.TALK_PUBLIC_APP!=='1') value.apiKey = process.env.GATEWAY_API_KEY;
   if(process.env.TALK_LOCAL_SPEECH==='1') Object.assign(value,localSpeech);
   if(process.env.TALK_PUBLIC_APP==='1') Object.assign(value,{
-    editorBackend:'speech',pi:publicTaskConfig(value.workspace),
+    editorBackend:'speech',pi:publicTaskConfig(value.workspace,value.codexApproval),
     speechConnectionMode:'direct',speechBackend:'standalone',speakerIsolation:false,
     asrUrl:'ws://127.0.0.1:19877/v1/asr',ttsUrl:'http://127.0.0.1:19878'
   });
   return value;
 }
-function publicTaskConfig(workspace){
-  return {agentBackend:'codex',workspace,codexMode:'native',codexTaskMode:'inherit',permissionMode:'interactive'};
+function publicTaskConfig(workspace,codexTaskMode){
+  return {agentBackend:'codex',workspace,codexMode:'native',codexTaskMode,permissionMode:'interactive'};
 }
 export function saveSettings(patch) {
   if(process.env.TALK_LOCAL_SPEECH==='1') patch={...patch,...localSpeech};
@@ -87,6 +87,14 @@ export function saveSettings(patch) {
     value.speechModels={asr,tts};
   }
   if(typeof patch.audioConfigured==='boolean')value.audioConfigured=patch.audioConfigured;
+  if(patch.codexApproval!==undefined){
+    if(!['auto-review','workspace-write','full-access','inherit'].includes(patch.codexApproval))throw Error('请选择 Codex 审批方式');
+    value.codexApproval=patch.codexApproval;
+  }
+  if(patch.recordShortcut!==undefined){
+    if(typeof patch.recordShortcut!=='string'||!/^(?:Control\+(?:Alt\+)?(?:Shift\+)?|Alt\+(?:Shift\+)?)(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|Space)$/.test(patch.recordShortcut))throw Error('请使用 Ctrl 或 Alt 加字母、数字、空格或功能键');
+    value.recordShortcut=patch.recordShortcut;
+  }
   if(typeof patch.setupComplete==='boolean')value.setupComplete=patch.setupComplete;
   for(const [key,allowed]of [['editorBackend',['speech','pi']],['speechPartialMode',['snapshot','delta']],['speechBackend',['standalone','qaa']],['editorSpeechOutput',['auto','off']],['ttsVoice',['Vivian','Serena','Ryan','Aiden','Dylan','Eric','Ono_Anna','Sohee','Uncle_Fu']]])if(patch[key]!==undefined){if(!allowed.includes(patch[key]))throw Error('文稿/语音模式无效');value[key]=patch[key];}
   for(const [key,protocols]of [['asrUrl',['ws:','wss:']],['ttsUrl',['http:','https:']]])if(patch[key]!==undefined){const u=new URL(patch[key]);if(!protocols.includes(u.protocol)||u.username||u.password)throw Error('独立语音服务地址无效');value[key]=u.href.replace(/\/$/u,'');}
@@ -106,7 +114,7 @@ export function saveSettings(patch) {
     value.baseUrl = value.baseUrl.replace(/\/$/, '');
   }
   if(process.env.TALK_PUBLIC_APP==='1'){
-    value.pi=publicTaskConfig(value.workspace);
+    value.pi=publicTaskConfig(value.workspace,value.codexApproval);
     if(patch.editorBaseUrl!==undefined){
       value.editorBaseUrl=serviceAddress(patch.editorBaseUrl);
       if(!patch.editorApiKey?.trim()&&value.editorBaseUrl!==previousAddress){

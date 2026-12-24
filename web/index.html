@@ -3,6 +3,31 @@
 <body class="history-mode">
   <header class="topbar"><div class="brand"><img class="brandmark" src="/talk-mark.svg" alt="Wilco 开放括号标志"><div>Wilco<small>工作空间</small></div></div><div class="top-actions"><span id="speech-state" role="status"></span></div><div class="window-controls" aria-label="窗口控制"><button id="window-minimize" title="最小化" aria-label="最小化"><svg class="control-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="window-maximize" title="最大化" aria-label="最大化"><svg class="control-icon maximize-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1"/></svg><svg class="control-icon restore-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10v10"/><rect x="5" y="9" width="10" height="10" rx="1"/></svg></button><button id="window-close" title="关闭窗口，后台继续运行" aria-label="关闭窗口"><svg class="control-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header>
   <div class="layout" hidden></div>
+  <main id="onboarding" hidden>
+    <div class="setup-frame">
+      <header class="steps"><span id="step-name"></span><progress id="step-progress" max="5"></progress></header>
+      <div class="preference-page">
+        <div class="setup-scroll">
+          <section id="guide" hidden>
+            <h1>试着说一遍</h1>
+            <p>跟着提示说话，每句后稍作停顿。只练习改稿，文字会发给所选模型，练习结束后丢弃。</p>
+            <ol class="lesson">
+              <li><strong>唤醒</strong><span id="lesson-wake"></span><small></small></li>
+              <li><strong>口述</strong>明天上午九点半在三楼开会。<small></small></li>
+              <li><strong>改写</strong>把九点半改成九点。<small></small></li>
+              <li><strong>结束</strong><span id="lesson-stop"></span><small></small></li>
+            </ol>
+            <div id="lesson-draft" hidden></div>
+            <div class="practice-controls">
+              <button id="practice-start">点击开始</button><button id="practice-reset" hidden>重新练习</button>
+              <meter id="mic-level" min="0" max="1" hidden></meter>
+              <span id="practice-info" role="status"></span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
   <dialog id="settings-dialog" aria-label="Wilco 设置">
     <div class="preferences">
       <aside>
@@ -11,13 +36,19 @@
           <button data-tab="assistant">任务助手</button>
           <button data-tab="models">语音模型</button>
           <button data-tab="audio">声音与唤醒</button>
-          <button data-tab="guide">使用示例</button>
+          <button data-tab="shortcut">快捷键</button>
         </nav>
         <small id="version"></small>
       </aside>
       <div class="preference-page">
         <button id="close-settings" title="关闭设置" aria-label="关闭设置">×</button>
         <div class="setup-scroll">
+          <section id="shortcut" hidden>
+            <h1>用快捷键开始录入</h1>
+            <p>在任意窗口按下这组按键，Wilco 就会开始听写。也可以在主页点击“开始录入”。</p>
+            <label class="shortcut-box">录入快捷键<input id="record-shortcut" readonly aria-describedby="shortcut-help"></label>
+            <p id="shortcut-help">点击上方按键框，按住 Ctrl 或 Alt，再按字母、数字、空格或功能键。</p>
+          </section>
           <section id="models" hidden>
             <h1>选择语音模型</h1>
             <p>语音在本机处理。下载优先使用魔搭，连接失败时自动切换来源。</p>
@@ -34,6 +65,7 @@
                 <label><input type="radio" name="tts" value="off"><b>关闭播报</b><small>仅显示文字</small><span>无需下载</span></label>
               </div>
             </fieldset>
+            <p id="devices" hidden></p>
             <div class="model-line"><span id="download-info"></span><button id="model-import">从文件夹导入</button></div>
             <progress id="download-progress" hidden max="1"></progress>
             <p id="model-files" hidden></p>
@@ -55,6 +87,13 @@
             <div class="connection"><button id="test-provider">测试连接</button><span id="probe-result" role="status">发送一次简短的工具调用请求</span></div>
             <h2>任务交给 Codex</h2>
             <p id="agent-note">执行任务前，请在本机安装并登录 Codex。它使用自己的账号和权限。</p>
+            <label class="pref-row">Codex 审批<select id="codex-approval">
+              <option value="auto-review">替我批准（推荐）</option>
+              <option value="workspace-write">由我批准</option>
+              <option value="inherit">沿用 Codex 设置</option>
+              <option value="full-access">完全访问</option>
+            </select></label>
+            <p id="approval-note"></p>
             <div class="pref-row">工作文件夹<div class="input-action"><span id="workspace-path"></span><button id="choose-workspace">更改目录</button></div></div>
           </section>
           <section id="audio" hidden>
@@ -62,34 +101,19 @@
             <p>选择 Wilco 使用的设备和开始录入的方式。</p>
             <label class="pref-row">麦克风<select id="microphone-device"></select></label>
             <label class="pref-row">扬声器<select id="speaker-device"></select></label>
-            <label class="pref-row">说“你好助手”唤醒<input type="checkbox" id="wake-enabled"></label>
-            <p>开启后，Wilco 在本机持续监听唤醒词。也可以点击主页的“开始录入”。</p>
+            <label class="pref-row">语音唤醒<input type="checkbox" id="wake-enabled"></label>
+            <label class="pref-row">唤醒词<input id="wake-phrase" maxlength="12"></label>
+            <label class="pref-row">结束词<input id="stop-phrase" maxlength="12"></label>
+            <p>各用 4–12 个汉字。唤醒后开始说话，最后说结束词完成录入。开启语音唤醒后，麦克风在本机持续监听。</p>
             <div id="voice-lock">
               <h2>只听我说</h2>
               <p>在安静处独自读六秒。“今天的天气很好，下午我准备去公园散步，顺路买一些水果。” 声纹仅本次运行有效。</p>
             </div>
           </section>
-          <section id="guide" hidden>
-            <h1>跟着说三句话</h1>
-            <p>逐句点击录音，读完点击“说完了”。改写时会发送练习文字给所选模型。练习不保存、不派发任务。</p>
-            <ol class="lesson">
-              <li><strong>口述</strong><div>明天上午九点半在三楼开会。<small></small></div></li>
-              <li><strong>改写</strong><div>把九点半改成九点。<small></small></div></li>
-              <li><strong>结束</strong><div>好，就这样。<small></small></div></li>
-            </ol>
-            <div class="practice-controls">
-              <button id="practice-start">开始练习</button><button id="practice-reset" hidden>重新练习</button>
-              <meter id="mic-level" aria-label="录音音量" min="0" max="1" hidden></meter>
-              <span id="practice-info" role="status"></span>
-            </div>
-            <div id="lesson-draft" hidden></div>
-            <h2>正式录入时</h2>
-            <p>点击“开始录入”，或开启唤醒后说“你好助手”。看到波形就可以说话。想交给 Codex 时，在结束前加一句“帮我写一份会议通知，只给我草稿”。说“好，就这样”后，在右下角查看任务，或在“录入记录”中复制文稿。</p>
-          </section>
         </div>
-        <footer>
+        <footer id="setup-actions">
           <span id="setup-status" role="status"></span>
-          <button id="later">稍后设置</button>
+          <button id="back" hidden>上一步</button>
           <button id="cancel-download" hidden>取消下载</button>
           <button id="next" class="primary">下一步</button>
         </footer>

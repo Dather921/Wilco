@@ -8,7 +8,7 @@ export function validatePi(patch,{partial=false}={}){
   if('permissionMode' in p&&!['interactive','test-full'].includes(p.permissionMode))throw new Error('权限模式无效');
   if('agentBackend' in p&&!['pi','codex'].includes(p.agentBackend))throw new Error('Agent适配器无效');
   if('codexMode' in p&&!['native','managed'].includes(p.codexMode))throw new Error('Codex工具模式无效');
-  if('codexTaskMode' in p&&!['full-access','workspace-write','read-only','inherit'].includes(p.codexTaskMode))throw new Error('Codex任务模式无效');
+  if('codexTaskMode' in p&&!['auto-review','full-access','workspace-write','read-only','inherit'].includes(p.codexTaskMode))throw new Error('Codex任务模式无效');
   if('fileAccess' in p&&!['workspace','computer'].includes(p.fileAccess))throw new Error('文件访问范围无效');
   for(const [key,min,max] of [['maxSteps',1,1000],['timeoutMs',1000,3600000],['contextWindow',4096,1000000],['maxTokens',128,64000],['notificationIntervalMs',1000,3600000],['notificationTimeoutMs',1000,30000]])if(key in p&&(!Number.isInteger(p[key])||p[key]<min||p[key]>max))throw new Error(key+'超出允许范围');
   for(const key of ['model','baseUrl','workspace','apiKey','codexModel','codexExecutable','codexMode'])if(key in p&&typeof p[key]!=='string')throw new Error(key+'必须是字符串');
@@ -29,7 +29,7 @@ export function validatePi(patch,{partial=false}={}){
 export function publicPi(config){const p=structuredClone(config);if(p.apiKey)p.apiKey='[SAVED]';for(const s of Object.values(p.mcpServers||{}))for(const key of ['headers','env'])for(const k of Object.keys(s[key]||{}))if(!/^\$\{[A-Z0-9_]+\}$/.test(s[key][k]))s[key][k]='[SAVED]';return p;}
 export function retainSecrets(patch,old){const p=structuredClone(patch);if(p.apiKey==='[SAVED]'){if(!old?.apiKey)throw new Error('保存的模型凭据不存在');p.apiKey=old.apiKey;}for(const [name,s] of Object.entries(p.mcpServers||{}))for(const key of ['headers','env'])for(const k of Object.keys(s[key]||{}))if(s[key][k]==='[SAVED]'){if(old?.mcpServers?.[name]?.[key]?.[k]===undefined)throw new Error('保存的凭据不存在');s[key][k]=old.mcpServers[name][key][k];}return p;}
 export function effectivePi(settings,overrides={}){return validatePi({...piDefaults,model:settings.model||'',baseUrl:settings.baseUrl||'',apiKey:settings.apiKey||'',workspace:settings.workspace||'',maxSteps:settings.maxSteps||20,timeoutMs:settings.timeoutMs||180000,...settings.pi,...overrides,
-  ...(process.env.TALK_PUBLIC_APP==='1'?{agentBackend:'codex',codexMode:'native',codexTaskMode:'inherit',apiKey:'',model:'',baseUrl:''}:{})});}
+  ...(process.env.TALK_PUBLIC_APP==='1'?{agentBackend:'codex',codexMode:'native',codexTaskMode:settings.codexApproval?(settings.pi?.codexTaskMode??settings.codexApproval):'inherit',apiKey:'',model:'',baseUrl:''}:{})});}
 export async function resourceDiagnostics(config){const {loadSkills}=config.skills.length?await import('@earendil-works/pi-coding-agent'):{loadSkills:null};return ['skills','extensions','prompts'].flatMap(kind=>config[kind].map(e=>{let error=null,preview='';try{
  if(kind==='skills'){const result=loadSkills({cwd:process.cwd(),agentDir:path.resolve('.talk-unused'),skillPaths:[e.path],includeDefaults:false});preview=JSON.stringify({skills:result.skills.map(s=>({name:s.name,description:s.description,path:s.filePath})),diagnostics:result.diagnostics},null,2);if(!result.skills.length)error='未找到有效技能';else preview+='\n\n'+fs.readFileSync(result.skills[0].filePath,'utf8').slice(0,12000);}
  else{if(fs.statSync(e.path).isFile())preview=fs.readFileSync(e.path,'utf8').slice(0,16000);else error='请选择具体资源文件';}

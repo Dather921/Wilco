@@ -22,7 +22,7 @@ export function codexTaskPolicy(task,config){
   // Missing historical snapshot fields retain the pre-selector inherited policy.
   const mode=task.readOnly?'read-only':Object.hasOwn(task.configSnapshot||{},'codexTaskMode')?config.codexTaskMode:'inherit';
   if(mode==='full-access')return {mode,approvalPolicy:'never',sandbox:'danger-full-access',sandboxPolicy:{type:'dangerFullAccess'}};
-  if(mode==='workspace-write')return {mode,approvalPolicy:'on-request',sandbox:'workspace-write',sandboxPolicy:{type:'workspaceWrite',writableRoots:[task.workspace],networkAccess:false,excludeTmpdirEnvVar:true,excludeSlashTmp:true}};
+  if(mode==='workspace-write'||mode==='auto-review')return {mode,approvalsReviewer:mode==='auto-review'?'auto_review':'user',approvalPolicy:'on-request',sandbox:'workspace-write',sandboxPolicy:{type:'workspaceWrite',writableRoots:[task.workspace],networkAccess:false,excludeTmpdirEnvVar:true,excludeSlashTmp:true}};
   if(mode==='read-only')return {mode,approvalPolicy:'never',sandbox:'read-only',sandboxPolicy:{type:'readOnly',networkAccess:false}};
   return {mode};
 }
@@ -150,7 +150,8 @@ export class CodexExecutor {
         common.approvalPolicy='never';common.sandbox='read-only';
         common.config={mcp_servers:Object.fromEntries(Object.keys(inherited?.config?.mcp_servers||{}).map(k=>[k,{enabled:false}])),notify:[],web_search:'disabled','features.shell_tool':false,'features.plugins':false,'features.apps':false,'features.multi_agent':false,'features.multi_agent_v2':false,'features.code_mode':false,'features.code_mode_only':false};
         common.developerInstructions=[a.system,piSkillPolicy,'实际操作必须用talk_前缀工具。',...await Promise.all(config.prompts.filter(p=>p.enabled).map(p=>fs.readFile(p.path,'utf8')))].join('\n');
-      }else {if(policy.mode!=='inherit'){common.sandbox=policy.sandbox;common.approvalPolicy=policy.approvalPolicy;}}
+      }else {if(policy.mode!=='inherit'){common.sandbox=policy.sandbox;common.approvalPolicy=policy.approvalPolicy;
+        if(policy.approvalsReviewer)common.approvalsReviewer=policy.approvalsReviewer;}}
       const prior=task.adapterState?.threadId;
       const newInput=prior?(task.messages||[]).slice(task.adapterState?.userCount||0):task.messages;
       const inputText=(newInput||[]).filter(m=>m.role==='user').map(m=>m.content).join('\n\n')||(prior?'继续原任务；先核查上一轮已有操作与结果，禁止盲目重放。':task.goal);
@@ -164,10 +165,10 @@ export class CodexExecutor {
       try{response=await Promise.race([rpc.request(prior?'thread/resume':'thread/start',prior?{...common,threadId:prior,excludeTurns:true}:{...common,...(native?{}:{dynamicTools:toolSchema,experimentalRawEvents:false})}),completion]);}catch(error){if(prior&&/already has an active writer/iu.test(error.message))return await desktop();throw error;}guard();
       threadId=response?.thread?.id;if(!threadId)throw Error('Codex没有返回线程ID');
       emit('adapter_state',{threadId,fingerprint,mode:native?'native':'managed',source:'app-server'});
-      emit('adapter_ready',{mode:native?'native':'managed',tools:native?null:[...hostTools.keys()],toolOwner:native?'codex':'talk',approvalPolicy:response.approvalPolicy,sandbox:response.sandbox,instructionSources:response.instructionSources||[],model:response.model||null,userModel:config.codexModel||'Codex本地配置'});
+      emit('adapter_ready',{mode:native?'native':'managed',tools:native?null:[...hostTools.keys()],toolOwner:native?'codex':'talk',approvalPolicy:response.approvalPolicy,approvalsReviewer:response.approvalsReviewer,sandbox:response.sandbox,instructionSources:response.instructionSources||[],model:response.model||null,userModel:config.codexModel||'Codex本地配置'});
       emit('executor_ready',{elapsedMs:Math.round(performance.now()-started)});
       const input=prior?(task.messages||[]).slice(task.adapterState?.userCount||0):task.messages;
-      const turn=await Promise.race([rpc.request('turn/start',{threadId,input:[{type:'text',text:(input||[]).filter(m=>m.role==='user').map(m=>m.content).join('\n\n')||(prior?'继续原任务；先核查上一轮已有操作与结果，禁止盲目重放。':task.goal)}],...(native?(policy.sandboxPolicy?{sandboxPolicy:policy.sandboxPolicy,approvalPolicy:policy.approvalPolicy}:{}):{sandboxPolicy:{type:'readOnly',networkAccess:false}})}),completion]);guard();
+      const turn=await Promise.race([rpc.request('turn/start',{threadId,input:[{type:'text',text:(input||[]).filter(m=>m.role==='user').map(m=>m.content).join('\n\n')||(prior?'继续原任务；先核查上一轮已有操作与结果，禁止盲目重放。':task.goal)}],...(native?(policy.sandboxPolicy?{sandboxPolicy:policy.sandboxPolicy,approvalPolicy:policy.approvalPolicy,approvalsReviewer:policy.approvalsReviewer}:{}):{sandboxPolicy:{type:'readOnly',networkAccess:false}})}),completion]);guard();
       turnId=turn?.turn?.id||turnId;emit('adapter_state',{threadId,turnId,fingerprint,mode:native?'native':'managed',userCount:task.messages.length,source:'app-server'});
       return await completion;
     }catch(error){if(limit)return {limit:true,limitKind:'tool_calls'};if(a.signal.aborted)throw abortError();throw error;}

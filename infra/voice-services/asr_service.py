@@ -20,7 +20,7 @@ def load_models():
     global model, vad_template
     vad_template = load_vad(os.environ['TALK_VAD_PATH'])
     model = LocalRecognizer(os.environ['TALK_TRANSCRIBE_DIR'], os.environ['TALK_ASR_MODEL'],
-                            int(os.getenv('TALK_ASR_THREADS', '6')))
+                            int(os.getenv('TALK_ASR_THREADS', '6')), cpu=os.getenv('TALK_ASR_DEVICE', 'cpu') == 'cpu')
 
 
 async def worker():
@@ -72,7 +72,7 @@ app = FastAPI(lifespan=lifespan)
 @app.get('/health')
 async def health():
     return {'ready': model is not None, 'pid': os.getpid(), 'role': 'asr', 'model': model.name, 'vad': 'Silero',
-            'partial_mode': 'snapshot', 'queue': jobs.qsize(), 'clients': len(clients), 'bounded_segments': True, 'device': 'cpu'}
+            'partial_mode': 'snapshot', 'queue': jobs.qsize(), 'clients': len(clients), 'bounded_segments': True, 'backend': model.backend, 'device': model.device}
 
 
 class Session:

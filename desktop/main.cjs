@@ -49,6 +49,7 @@ else if(launch) {
     startup.mark('settings-import-start');
     const settings = await import(pathToFileURL(path.join(__dirname, '../src/settings.mjs')).href);
     settings.protectEditorKey(require('electron').safeStorage);
+    let onboarding=!settings.loadSettings().setupComplete;
     const dataDir = path.join(settings.privateDir, 'data');
     const driver = new DesktopDriver({ electron:require('electron'),window:()=>window,dataDir,
       executable: app.isPackaged ? path.join(process.resourcesPath, 'driver/WindowsDriver.exe') : path.join(__dirname, '../native/bin/publish/WindowsDriver.exe') });
@@ -57,7 +58,14 @@ else if(launch) {
     startup.mark('server-import-end');startup.mark('backend-create-start');
     const {LocalSpeaker} = require('./local-speaker.cjs');
     localSpeaker = new LocalSpeaker(path.dirname(driver.executable));
-    backend = await createServer({ dataDir, localSpeaker, openTaskPage:({id})=>{if(!window||window.isDestroyed())throw Error('Wilco主页尚未就绪');if(window.isMinimized())window.restore();window.show();window.focus();window.webContents.send('task-history-open',{page:'tasks',id});}, openCodexApp:()=>require('./open-agent.cjs').openCodexApp(shell), openAgentThread:request=>require('./open-agent.cjs').openAgentThread(request,shell), detailedTrace:require('../package.json').talkDiagnostics===true, desktop: driver, port: 0, onEditorStop:()=>editorWindow?.stopping(), onEditorSettled:()=>editorWindow?.settled(), onEditorFeedback:value=>editorWindow?.showFeedback(value), onTaskAudio:event=>{void editorWindow?.feedbackWindow.audio(event).catch(()=>backend?.backgroundSpeech?.acknowledge(event.responseId,'failed'));}, onStartupStage:stage=>startup.mark(stage), onSettingsChange:()=>keywords?.configure(settings.loadSettings()), revealFile: file => shell.showItemInFolder(file), saveArtifactToDesktop: async ({name,bytes})=>{
+    backend = await createServer({ dataDir, localSpeaker, openTaskPage:({id})=>{if(!window||window.isDestroyed())throw Error('Wilco主页尚未就绪');if(window.isMinimized())window.restore();window.show();window.focus();window.webContents.send('task-history-open',{page:'tasks',id});}, openCodexApp:()=>require('./open-agent.cjs').openCodexApp(shell), openAgentThread:request=>require('./open-agent.cjs').openAgentThread(request,shell), detailedTrace:require('../package.json').talkDiagnostics===true, desktop: driver, port: 0, onEditorStop:()=>editorWindow?.stopping(), onEditorSettled:()=>editorWindow?.settled(), onEditorFeedback:value=>editorWindow?.showFeedback(value), onTaskAudio:event=>{void editorWindow?.feedbackWindow.audio(event).catch(()=>backend?.backgroundSpeech?.acknowledge(event.responseId,'failed'));}, onStartupStage:stage=>startup.mark(stage), onSettingsChange:()=>{
+        const updated=settings.loadSettings();
+        keywords?.configure(updated);
+        if(onboarding&&updated.setupComplete){
+          onboarding=false;
+          editorWindow?.feedbackWindow.activate();
+        }
+      }, revealFile: file => shell.showItemInFolder(file), saveArtifactToDesktop: async ({name,bytes})=>{
       if(!name||name!==path.basename(name)||/[<>:"/\|?*\x00-\x1f]/u.test(name)||/[ .]$/u.test(name))throw Error('文件名无法保存到桌面');
       const file=path.join(app.getPath('desktop'),name);
       try{await require('node:fs/promises').writeFile(file,bytes,{flag:'wx'});}
@@ -116,15 +124,17 @@ else if(launch) {
     ipcMain.on('keyword-audio',(event,key,audio)=>{if(event.sender===window.webContents){const range=keywords?.audio(key,audio);editorWindow?.feedPCM(audio,range);}});
     let captureState;
     ipcMain.on('keyword-capture',(event,state)=>{if(event.sender===window.webContents){captureState=state;keywords?.capture(state);if(state.ready===false&&editorWindow?.sharedActive)editorWindow.window?.webContents.send('editor-shared-error','唤醒采音暂不可用，请重新开始');}});
-    startup.mark('document-load-start');
-    await window.loadURL(backend.origin);
-    window.show();startup.mark('window-show-requested');
-    window.on('close', e => { if (!quitting) { e.preventDefault(); window.hide(); } });
+    window.on('close', e => { if (!quitting) { e.preventDefault(); if(onboarding)app.quit();else window.hide(); } });
     ipcMain.handle('choose-workspace', async () => {
       const r = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0];
     });
     const keywordDir=app.isPackaged?path.join(process.resourcesPath,'driver/wake'):path.join(__dirname,'../native/bin/publish/wake');
     keywords=new KeywordManager(path.join(keywordDir,'KeywordOnnx.exe'),state=>{window.webContents.send('keyword-state',state);editorWindow?.record('desktop','keyword.state',{status:state.state,code:state.error?'keyword_error':undefined});},async (action,detail)=>{
+      if(onboarding){
+        keywords.setVoice('idle');
+        if(action==='start')window.webContents.send('lesson-wake','voice');
+        return;
+      }
       if (localSpeaker.status().enabled || localSpeaker.status().enrolling) {
         try {
           const accepted = await localSpeaker.checkWake(detail?.keyword, editorWindow?.ring || []);
@@ -140,14 +150,18 @@ else if(launch) {
           return;
         }
       }
-      if(!editorWindow||!speech.ready||!settings.loadSettings().setupComplete){keywords.setVoice('idle');return;}
+      if(!editorWindow||!speech.ready){
+        keywords.setVoice('idle');
+        if(!quitting)openMain();
+        return;
+      }
       if(action==='start')void editorWindow.wake(detail?.keyword).catch(e=>{keywords.setVoice('idle');dialog.showErrorBox('连续口述',e.message);});
       else if(action==='stop')editorWindow.stop(detail?.keyword);
       else if(action==='revise'&&editorWindow.capturing)keywords.setVoice('connected');
       else keywords.setVoice('idle');
     },undefined,{family:'onnx',resourceDir:keywordDir});
     keywords.configure(settings.loadSettings());if(captureState)keywords.capture(captureState);
-    editorWindow=new EditorWindow({health,electron:require('electron'),backend,mainWindow:window,driver,
+    editorWindow=new EditorWindow({health,onboarding,electron:require('electron'),backend,mainWindow:window,driver,
       speechConnection:{ensure:async()=>{
         if(!speech.ready)throw Error(speech.error||'请先在设置里准备好语音模型。');
         return {mode:'direct'};
@@ -155,20 +169,51 @@ else if(launch) {
       onCapture:state=>keywords?.setVoice(state),
     });
     void editorWindow.prepare().catch(error=>{if(!quitting)dialog.showErrorBox('连续口述',error.message);});
-    const showTaskHistory=()=>editorWindow.feedbackWindow.openHistory().catch(e=>dialog.showErrorBox('悬浮任务',e.message));
+    const showTaskHistory=async()=>{
+      if(onboarding)return openMain();
+      try{
+        await editorWindow.feedbackWindow.openHistory();
+        window.hide();
+      }catch(error){dialog.showErrorBox('悬浮窗模式',error.message);}
+    };
     ipcMain.handle('task-history-show',event=>{if(event.sender!==window.webContents)throw Error('Unknown sender');return showTaskHistory();});
     const beginDictation=()=>{
-      if(!speech.ready||!settings.loadSettings().setupComplete){
+      if(onboarding){
+        openMain();
+        window.webContents.send('lesson-wake','shortcut');
+        return;
+      }
+      if(!speech.ready){
         openMain();
         window.webContents.send('task-history-open',{page:'settings'});
         return;
       }
       void editorWindow.open({startCapture:true}).catch(e=>dialog.showErrorBox('开始录入',e.message));
     };
+    let shortcut;
+    function registerShortcut(key){
+      if(key===shortcut)return;
+      if(typeof key!=='string'||!/^(?:Control\+(?:Alt\+)?(?:Shift\+)?|Alt\+(?:Shift\+)?)(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|Space)$/.test(key))throw Error('请选择有效的组合键');
+      if(!globalShortcut.register(key,beginDictation))throw Error('快捷键已被占用，请换一组按键。');
+      if(shortcut)globalShortcut.unregister(shortcut);
+      shortcut=key;
+    }
+    ipcMain.handle('record-shortcut',(event,key)=>{
+      if(event.sender!==window.webContents)throw Error('Unknown sender');
+      registerShortcut(key);
+    });
+    if(!onboarding){
+      try{registerShortcut(settings.loadSettings().recordShortcut);}
+      catch{startup.mark('shortcut-unavailable');}
+    }
+    startup.mark('document-load-start');
+    await window.loadURL(backend.origin);
+    window.show();startup.mark('window-show-requested');
+    if(!onboarding&&!shortcut)window.webContents.send('lesson-wake','conflict');
     tray.setToolTip('Wilco');
     const pauseAll=()=>{const result=backend.engine.stopAll();if(result?.desktopStillRunning?.length)dialog.showErrorBox('Codex桌面工作仍在执行','Wilco本地任务已请求暂停。由Codex桌面执行的工作，请在对应Codex聊天中暂停；Wilco没有停止这些桌面工作。');};
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: '悬浮任务', click: showTaskHistory },
+      { label: '悬浮窗模式', click: showTaskHistory },
       { label: '任务', click: () => {window.show();window.focus();window.webContents.send('task-history-open',{});} },
       { label: '录入记录', click: () => {window.show();window.focus();window.webContents.send('task-history-open',{page:'recordings'});} },
       { label: '设置', click: () => {window.show();window.focus();window.webContents.send('task-history-open',{page:'settings'});} },

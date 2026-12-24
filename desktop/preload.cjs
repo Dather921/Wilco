@@ -3,6 +3,8 @@ contextBridge.exposeInMainWorld('desktopHost', {
   copyText: text=>ipcRenderer.invoke('workspace-copy-text',text),
   showTaskHistory:()=>ipcRenderer.invoke('task-history-show'),
   openEditor:()=>ipcRenderer.invoke('editor-open'),
+  onLessonWake:callback=>ipcRenderer.on('lesson-wake',(_event,kind)=>callback(kind)),
+  registerShortcut:key=>ipcRenderer.invoke('record-shortcut',key),
   practiceAudio:audio=>ipcRenderer.invoke('lesson-transcribe',audio),
   cancelPractice:()=>ipcRenderer.invoke('lesson-cancel'),
   modelStatus:()=>ipcRenderer.invoke('model-status'),

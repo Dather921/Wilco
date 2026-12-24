@@ -1,8 +1,8 @@
 const path=require('node:path'),fs=require('node:fs');
 
 class TaskFeedbackWindow {
-  constructor({electron,backend,mainWindow,health,autoCollapseMs=8000}){
-    Object.assign(this,{electron,backend,mainWindow,health,autoCollapseMs});this.generation=0;this.mode='compact';this.handlers=[];this.activeSeen=new Set();
+  constructor({electron,backend,mainWindow,health,onboarding=false,autoCollapseMs=8000}){
+    Object.assign(this,{electron,backend,mainWindow,health,onboarding,autoCollapseMs});this.generation=0;this.mode='compact';this.handlers=[];this.activeSeen=new Set();
     this.file=backend.dataDir?path.join(backend.dataDir,'task-bubble.json'):null;
     try{this.saved=JSON.parse(fs.readFileSync(this.file,'utf8'));}catch{this.saved={};}
     const handle=(name,fn)=>{electron.ipcMain.handle(name,(event,...args)=>{if(event.sender!==this.window?.webContents)throw Error('Unknown feedback sender');return fn(...args);});this.handlers.push(name);};
@@ -31,6 +31,10 @@ class TaskFeedbackWindow {
   }
   items(){const latest=new Map();for(const item of this.history())if(['queued','starting','running','waiting','pausing'].includes(item.status))latest.set(item.taskId,item);return [...latest.values()];}
   history(){return (this.backend.dispatcher?.state.items||[]).filter(i=>{try{return !this.backend.dispatcher.task(i.taskId).deletedAt&&this.backend.dispatcher.task(i.taskId).chatId===this.backend.sessions.activeId;}catch{return false;}});}
+  activate(){
+    this.onboarding=false;
+    this.refresh();
+  }
   async openHistory(){
     if(this.disposed)throw Error('悬浮任务窗口已退出');
     this.explicitlyHidden=false;this.pinned=true;this.mode='expanded';clearTimeout(this.collapseTimer);
@@ -64,7 +68,7 @@ class TaskFeedbackWindow {
     this.loading=win.loadURL(this.backend.origin+'/task-feedback.html').catch(error=>{if(!win.isDestroyed())win.destroy();throw error;}).finally(()=>{if(this.window===win||!this.window)this.loading=null;});await this.loading;
   }
   async update(){
-    if(this.disposed||this.explicitlyHidden)return;
+    if(this.onboarding||this.disposed||this.explicitlyHidden)return;
     await this.prepare();if(this.disposed||this.explicitlyHidden)return;
     const items=this.items(),fresh=this.latest&&Date.now()-(this.latest.at||0)<12000;
     const activeIds=new Set(items.map(i=>i.id)),newTask=items.some(i=>!this.activeSeen.has(i.id));this.activeSeen=activeIds;

@@ -13,7 +13,7 @@ export function mountTaskHistory({api,openEditor,openTask,onMode=()=>{}}){
   toggle.onclick=()=>{const expanded=document.body.classList.toggle('navigation-expanded');toggle.setAttribute('aria-expanded',String(expanded));toggle.title=expanded?'收起导航':'展开导航';toggle.setAttribute('aria-label',toggle.title);toggle.querySelector('.navigation-label').textContent=toggle.title;};
   tasksButton.id='task-history-btn';recordsButton.id='history-recordings';settingsButton.id='navigation-settings';rail.append(toggle,tasksButton,recordsButton,settingsButton);document.querySelector('.layout').before(rail);
   const root=el('section');root.id='task-history';
-  root.innerHTML=`<header class="history-heading"><h1 id="library-title">任务</h1><button id="history-guide">使用示例</button><button id="history-record">开始录入</button></header>
+  root.innerHTML=`<header class="history-heading"><h1 id="library-title">任务</h1><button id="history-record">开始录入</button></header>
 <div class="history-tools"><input id="history-search" type="search" aria-label="搜索任务或录入" placeholder="搜索任务或结果"><select id="history-status" aria-label="任务状态"><option value="all">全部任务</option><option value="attention">待处理</option><option value="active">进行中</option><option value="done">已结束</option></select><label class="record-date" hidden>从<input id="records-from" type="date"></label><label class="record-date" hidden>至<input id="records-to" type="date"></label><span id="history-count" class="sr-only" role="status"></span></div>
 <p id="history-error" role="alert" hidden></p><div class="history-content"><aside class="history-list-panel"><div id="history-list" aria-label="记录列表"></div><div class="history-pages"><button id="history-previous" hidden>上一页</button><button id="history-more" hidden>下一页</button></div></aside><article id="history-detail"><p class="history-placeholder">选择任务，查看进展和结果。</p></article></div>`;
   document.querySelector('.layout').before(root);const $=id=>root.querySelector('#'+id);
@@ -145,7 +145,7 @@ export function mountTaskHistory({api,openEditor,openTask,onMode=()=>{}}){
   }
   tasksButton.onclick=()=>navigate('tasks');recordsButton.onclick=()=>navigate('recordings');settingsButton.onclick=()=>document.dispatchEvent(new Event('talk-settings-open'));
   $('history-record').onclick=safe(openEditor);
-  if(window.desktopHost?.showTaskHistory){const show=button($('history-record').parentElement,'悬浮任务',()=>window.desktopHost.showTaskHistory(),'quiet');show.id='show-task-history';$('history-record').before(show);}
+  if(window.desktopHost?.showTaskHistory){const show=button($('history-record').parentElement,'悬浮窗模式',()=>window.desktopHost.showTaskHistory(),'quiet');show.id='show-task-history';$('history-record').before(show);}
   window.addEventListener('hashchange',route);window.desktopHost?.onTaskHistory?.(request=>{if(request?.page==='settings')document.dispatchEvent(new Event('talk-settings-open'));else navigate(request?.page==='recordings'?'recordings':'tasks',request?.id);});
   // Other contexts do not emit their full data to the active chat's SSE stream.
   const poll=setInterval(()=>{if(!document.hidden&&!refreshing){refreshing=true;refresh().finally(()=>{refreshing=false;});}},2500);

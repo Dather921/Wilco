@@ -3,16 +3,16 @@ const {randomUUID}=require('node:crypto');
 const {TaskFeedbackWindow}=require('./task-feedback.cjs');
 
 class EditorWindow {
-  constructor({electron,backend,mainWindow,driver,speechConnection,health,onOpen=()=>{},onCapture=()=>{}}) {
+  constructor({electron,backend,mainWindow,driver,speechConnection,health,onboarding=false,onOpen=()=>{},onCapture=()=>{}}) {
     Object.assign(this,{electron,backend,mainWindow,driver,speechConnection,health,onOpen,onCapture});
     this.ring=[];this.sharedActive=false;this.hideGeneration=0;
-    this.feedbackWindow=new TaskFeedbackWindow({electron,backend,mainWindow,health});
+    this.feedbackWindow=new TaskFeedbackWindow({electron,backend,mainWindow,health,onboarding});
     this.handlers=[];this.binding=null;this.receipts=new Map();this.layout='compact';this.openGeneration=0;
     const handle=(name,fn)=>{electron.ipcMain.handle(name,(event,...args)=>{
       if(event.sender!==this.window?.webContents&&!(name==='editor-open'&&event.sender===mainWindow.webContents))throw Error('Unknown editor sender');
       return fn(...args);
     });this.handlers.push(name);};
-    handle('editor-open',async()=>{const result=await this.open({startCapture:true});mainWindow.hide();return result;});
+    handle('editor-open',async()=>{if(this.feedbackWindow.onboarding)throw Error('请先完成首次设置');const result=await this.open({startCapture:true});mainWindow.hide();return result;});
     handle('editor-ensure',async()=>{
       const started=Date.now();this.record('capture','connection.prepare');
       try {
@@ -78,7 +78,7 @@ class EditorWindow {
       // receipt remains absolute; retain the complete wake and following speech
       // rather than pretending the segment timestamp is an absolute cutoff.
       if(keyword?.engine!=='sherpa-onnx'||!Number.isSafeInteger(receipt)||!last||receipt<last.end-32000||receipt>last.end||keyword.generation!==this.audioGeneration)
-        throw Error('唤醒音频未能接续，请重新唤醒或按 Ctrl+Alt+D 开始');
+        throw Error('唤醒音频未能接续，请重新唤醒或使用录入快捷键');
       end=Math.max(this.ring[0].start,receipt-Math.max(32000,Math.min(64000,Number(keyword.audioDurationMs||0)*16+16000)));
       this.wakePreroll=true;
     }
@@ -110,7 +110,7 @@ class EditorWindow {
   }
   async insert(version){
     const doc=this.document(version),binding=this.binding;
-    if(!binding||binding.chatId!==this.backend.sessions.activeId)throw Error('目标未绑定或聊天已变化；请返回目标输入框并用Ctrl+Alt+D绑定');
+    if(!binding||binding.chatId!==this.backend.sessions.activeId)throw Error('目标未绑定或聊天已变化；请返回目标输入框并使用录入快捷键绑定');
     const key=doc.id+':'+doc.version+':'+binding.value.window+':'+binding.value.id;
     if(this.receipts.has(key))return this.receipts.get(key);
     if(this.delivering)throw Error('正在交付，请勿重复操作');
@@ -224,7 +224,7 @@ class EditorWindow {
       this.health?.registerWindow(this.window,'voice-editor',{context:()=>({traceId:this.traceId,stage:this.backend.editors.get(this.backend.sessions.activeId)?.state.status||'idle'})});
       this.window.webContents.on('before-input-event',(event,input)=>{if(input.key==='Escape'){event.preventDefault();this.hide();}});
       this.window.webContents.on('context-menu',()=>this.electron.Menu.buildFromTemplate([
-        {label:'关闭悬浮窗 · Ctrl+Alt+H',click:()=>this.hide()},
+        {label:'关闭悬浮窗',click:()=>this.hide()},
         {label:'编辑文稿',click:()=>{this.window.setFocusable(true);this.window.focus();}},
         {label:'查看任务',click:()=>{this.hide();this.mainWindow.show();this.mainWindow.focus();this.mainWindow.webContents.send('task-history-open',{});}},
         {label:'查看本轮录入',click:()=>{const doc=this.backend.editors.get(this.backend.sessions.activeId)?.view();this.mainWindow.show();this.mainWindow.focus();this.mainWindow.webContents.send('task-history-open',{page:'recordings',id:doc?.id});}},

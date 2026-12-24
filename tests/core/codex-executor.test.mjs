@@ -144,12 +144,16 @@ test('timeout clears a pending Codex question and malformed protocol fails the r
 });
 
 test('native task modes set both thread and turn policy and retain snapshots on continuation',async t=>{
- for(const [mode,sandbox] of [['full-access','danger-full-access'],['workspace-write','workspace-write'],['read-only','read-only'],['inherit',undefined]]){
+ for(const [mode,sandbox] of [['auto-review','workspace-write'],['full-access','danger-full-access'],['workspace-write','workspace-write'],['read-only','read-only'],['inherit',undefined]]){
   const f=await fixture(t,{codexMode:'native',codexTaskMode:mode});
   const a=await f.engine.create({goal:'NATIVE access policy'});await wait(()=>['review','failed'].includes(f.engine.get(a.id).status));
   const first=f.engine.get(a.id);assert.equal(first.status,'review',first.note);
   const receipt=JSON.parse(first.result.split(' | ')[1]);assert.equal(receipt.thread.sandbox,sandbox);
   assert.equal(first.configSnapshot.codexTaskMode,mode);
+  if(mode==='auto-review'){
+    assert.equal(receipt.thread.approvalsReviewer,'auto_review');
+    assert.equal(receipt.thread.approvalPolicy,'on-request');
+  }
   f.settings().pi.codexTaskMode='full-access';
   const b=await f.engine.create({goal:'NATIVE follow-up',continuationId:a.id});await wait(()=>['review','failed'].includes(f.engine.get(b.id).status));
   assert.equal(f.engine.get(b.id).status,'review');assert.equal(f.engine.get(b.id).configSnapshot.codexTaskMode,mode);

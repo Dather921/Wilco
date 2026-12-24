@@ -272,6 +272,9 @@ export async function createServer(options = {}) {
           const patch=await readBody(),previous=settings();
           if(engine.active&&patch.speechUrl!==undefined&&patch.speechUrl!==previous.speechUrl)return reply(res,409,{error:'先暂停当前任务，再修改前台服务连接'});
           const saved=saveSettings(patch);
+          if(previous.stopPhrase!==saved.stopPhrase){
+            for(const editor of editors.values())editor.stopPhrase=saved.stopPhrase;
+          }
           if (previous.microphoneId !== saved.microphoneId || previous.microphoneLabel !== saved.microphoneLabel || saved.speakerIsolation !== previous.speakerIsolation) {
             options.localSpeaker?.invalidate();
           }

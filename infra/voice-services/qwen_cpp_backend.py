@@ -50,6 +50,33 @@ def bind(lib, name, types, result=C.c_int):
     return f
 
 
+def select_vulkan(directory):
+    # Query this GGML build so the selected name matches the runtime ordering.
+    with os.add_dll_directory(str(directory)):
+        ggml = C.CDLL(str(directory / 'ggml.dll'))
+        base = C.CDLL(str(directory / 'ggml-base.dll'))
+        count = bind(ggml, 'ggml_backend_dev_count', [], C.c_size_t)
+        get = bind(ggml, 'ggml_backend_dev_get', [C.c_size_t], C.c_void_p)
+        name = bind(base, 'ggml_backend_dev_name', [C.c_void_p], C.c_char_p)
+        kind = bind(base, 'ggml_backend_dev_type', [C.c_void_p], C.c_int)
+        describe = bind(base, 'ggml_backend_dev_description', [C.c_void_p], C.c_char_p)
+        memory = bind(base, 'ggml_backend_dev_memory',
+                      [C.c_void_p, C.POINTER(C.c_size_t), C.POINTER(C.c_size_t)], None)
+        candidates = []
+        for i in range(count()):
+            dev = get(i)
+            device = name(dev).decode()
+            if not device.startswith('Vulkan') or kind(dev) not in (1, 2):
+                continue
+            free, total = C.c_size_t(), C.c_size_t()
+            memory(dev, C.byref(free), C.byref(total))
+            label = describe(dev).decode(errors='replace')
+            candidates.append((kind(dev) == 1, free.value, total.value, device, label))
+        if not candidates:
+            raise RuntimeError('No Vulkan adapter')
+        return max(candidates)[-2:]
+
+
 class Qwen:
     def __init__(self, root, model, device='CPU', library_dir=None):
         self.ctx = None

@@ -23,13 +23,16 @@ async function recordSentence(signal,settings){
     await context.resume();
     const samples=new Int16Array(16000*12);
     const complete=Promise.withResolvers();
-    let length=0;
+    let length=0,voiced=0,quiet=0;
     input=await attachPCM({context,stream,current:()=>!signal.aborted,
       onLevel:rms=>{meter.value=Math.min(1,rms*9);},
       onFrame:pcm=>{
         const frame=pcm.subarray(0,samples.length-length);
         samples.set(frame,length);
         length+=frame.length;
+        if(meter.value>0.11){voiced+=frame.length;quiet=0;}
+        else quiet+=frame.length;
+        if(voiced>=2000&&quiet>=12000)complete.resolve();
         if(length===samples.length)complete.resolve();
       },onError:complete.reject});
     signal.throwIfAborted();
@@ -54,17 +57,39 @@ async function recordSentence(signal,settings){
 }
 
 export function installPractice({api,host,current,configure}){
-  let step=0,recording;
+  let step=0,recording,active=false;
+  function status(value){
+    if(!active||step!==0||!current().settings.keywordEnabled)return;
+    info.textContent=value.state==='waiting'?'请说出唤醒词。':
+      value.state==='error'?value.error:'正在准备唤醒…';
+  }
+  function enter(){
+    clear();
+    active=true;
+    const {settings}=current();
+    $('lesson-wake').textContent=settings.keywordEnabled?settings.wakePhrase:settings.recordShortcut.replace('Control','Ctrl');
+    $('lesson-stop').textContent=settings.stopPhrase;
+    if(settings.keywordEnabled)void host.keywordState().then(status);
+    else info.textContent='请按下你的录入快捷键。';
+  }
+  function wake(kind){
+    if(!active||step!==0||recording)return;
+    rows[0].querySelector('small').textContent=kind==='voice'?'已听到唤醒词':'已开始';
+    step=1;
+    void run();
+  }
   function display(){
     rows.forEach((row,i)=>row.classList.toggle('current',i===step));
     start.disabled=false;
     start.hidden=step===rows.length;
-    start.textContent=['开始练习','录制改写','录制结束语'][step]||'';
+    start.textContent=step?'再试一次':'点击开始';
+    $('next').disabled=step!==rows.length;
     reset.hidden=!step;
-    start.onclick=run;
+    start.onclick=step?run:()=>wake('click');
     meter.hidden=true;
   }
   function clear(){
+    active=false;
     if(recording){
       recording.abort();
       void host.cancelPractice();
@@ -89,6 +114,7 @@ export function installPractice({api,host,current,configure}){
     info.textContent='正在打开麦克风…';
     start.disabled=true;
     reset.hidden=false;
+    let success=false;
     try{
       const audio=await recordSentence(signal,settings);
       signal.throwIfAborted();
@@ -98,12 +124,12 @@ export function installPractice({api,host,current,configure}){
       signal.throwIfAborted();
       rows[step].querySelector('small').textContent='识别到　'+heard;
       const text=heard.replace(/[\s，。、！,!.]/g,'');
-      if(step===0){
+      if(step===1){
         if(!/(?:[九9][点时]半|[九9][点时]三十|9[:：]30|9点30)/.test(text))throw Error('请再读一遍，记得说“九点半”。');
         draft.textContent=heard;
         draft.hidden=false;
         info.textContent='再说一句，试着改时间。';
-      }else if(step===1){
+      }else if(step===2){
         if(!/改|换|调整/.test(text))throw Error('试着说“把九点半改成九点”。');
         info.textContent='正在改写…';
         const result=await api('/api/assistant/lesson',{draft:draft.textContent,utterance:heard},signal);
@@ -114,10 +140,11 @@ export function installPractice({api,host,current,configure}){
         draft.textContent=result.text;
         info.textContent='时间已改好，接着练习结束语。';
       }else{
-        if(!/好就这样/.test(text))throw Error('再试一次，说“好，就这样”。');
+        if(!text.includes(settings.stopPhrase))throw Error('再试一次，说“'+settings.stopPhrase+'”。');
         info.textContent='练习完成。正式录入时，说结束语就能提交。';
       }
       step++;
+      success=true;
     }catch(error){
       if(signal.aborted)return;
       info.textContent=error.name==='NotAllowedError'?'请在 Windows 隐私设置中允许麦克风访问。':
@@ -127,9 +154,10 @@ export function installPractice({api,host,current,configure}){
       if(recording===control){
         recording=null;
         display();
+        if(success&&step<rows.length)void run();
       }
     }
   }
-  reset.onclick=clear;
-  return clear;
+  reset.onclick=enter;
+  return {enter,clear,wake,status,finished:()=>step===rows.length};
 }
